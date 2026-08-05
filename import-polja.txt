@@ -1,0 +1,40 @@
+CIPS	Interni broj	Spol	Datum rodjenja	broj majke	broj oca	Vrsta	Grupa	Status	Težina po rodjenju	Porijeklo	Klasifikacija	Štala	Tor
+cips, interni_broj, spol, datum_rodjenja, broj_majke, broj_oca, vrsta, grupa, status, tezina_po_rodjenju, porijeklo, klasifikacija, stala, tor
+
+cips, interni_broj, spol, broj_majke, broj_oca, vrsta, grupa, status, tezina_po_rodjenju, porijeklo, klasifikacija, stala, tor
+
+cips, tor, stala, interni_broj, broj_majke, datum_rodjenja, tezina_po_rodjenju, spol, broj_oca, vrsta, grupa, status, porijeklo, klasifikacija
+
+
+
+CREATE TABLE `ovca_new` (
+  `cips` varchar(255) COLLATE utf8_unicode_ci NOT NULL,
+  `redni_broj` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `interni_broj` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `spol` int(11) DEFAULT NULL,
+  `broj_oca` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `broj_majke` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `datum_rodjenja` date DEFAULT NULL,
+  `tezina_po_rodjenju` float DEFAULT NULL,
+  `vrsta` int(11) DEFAULT NULL,
+  `grupa` int(11) DEFAULT NULL,
+  `broj_janjenja` int(11) DEFAULT NULL,
+  `datumi_janjenja` date DEFAULT NULL,
+  `zabiljeska` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL,
+  `status` int(11) DEFAULT NULL,
+  `porijeklo` int(11) DEFAULT NULL,
+  `klasifikacija` int(11) DEFAULT NULL,
+  `stala` int(11) DEFAULT NULL,
+  `tor` int(11) DEFAULT NULL,
+  `RFID` int(11) DEFAULT NULL,
+  `uginuce` int(11) DEFAULT NULL
+
+
+
+<span style="color:#000; font-size:40px">SCHOOL'S OUT<br><span style="font-size:40px; font-weight:300">GLOW UP SEASON IS HERE</span></span><br><br><br>
+
+<span style="color:#000; font-size:25px">Summer Sale - Up to 50% off</span>
+
+
+
+
