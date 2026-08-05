@@ -4,6 +4,11 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\OvcaController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TelegramWebhookController;
+
+// ── Telegram Webhook (bez CSRF-a — autentikacija se vrši secret tokenom u headeru) ──
+Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
+    ->name('telegram.webhook');
 
 // ── Autentikacija ──────────────────────────────────────────────────────────
 Route::get('/login',  [AuthController::class, 'loginForma'])->name('login');

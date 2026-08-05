@@ -58,6 +58,14 @@ return [
             'ignore_exceptions' => false,
         ],
 
+        // Poseban kanal za Telegram bot logove
+        'telegram' => [
+            'driver' => 'daily',
+            'path'   => storage_path('logs/telegram.log'),
+            'level'  => 'debug',
+            'days'   => 30,
+        ],
+
         'single' => [
             'driver' => 'single',
             'path' => storage_path('logs/laravel.log'),
