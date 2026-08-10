@@ -16,3 +16,6 @@ farma/.phpunit.cache
 farma/auth.json
 farma/_ide_helper.php
 cms_farma/error_log
+git-token.txt
+*-token.txt
+*.token
