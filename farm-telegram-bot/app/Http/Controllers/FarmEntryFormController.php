@@ -16,7 +16,7 @@ class FarmEntryFormController extends Controller
     {
         return view('farm-entry-form', [
             'statuses' => FarmEntryParser::STATUS_MAP,
-            'stajeCount' => config('telegram.staje_count', 6), // prilagodi broj staja
+            'stajeCount' => config('telegram.staje_count', 8), // prilagodi broj staja
         ]);
     }
 

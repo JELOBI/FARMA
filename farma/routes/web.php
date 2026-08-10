@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\OvcaController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FarmEntryFormController;
 use App\Http\Controllers\TelegramWebhookController;
 
 // ── Telegram Webhook (bez CSRF-a — autentikacija se vrši secret tokenom u headeru) ──
@@ -14,6 +15,10 @@ Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
 Route::get('/login',  [AuthController::class, 'loginForma'])->name('login');
 Route::post('/login', [AuthController::class, 'loginSnimi'])->name('login.snimi');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// ── Web unos farme ────────────────────────────────────────────────────────
+Route::get('/unos-farme', [FarmEntryFormController::class, 'create'])->name('farm.entry.form');
+Route::post('/unos-farme', [FarmEntryFormController::class, 'store'])->name('farm.entry.store');
 
 // ── AJAX (bez auth — potrebno za autocomplete na formama) ──────────────────
 Route::get('/api/ovce/autocomplete',    [OvcaController::class, 'autocomplete'])->name('ovca.autocomplete');

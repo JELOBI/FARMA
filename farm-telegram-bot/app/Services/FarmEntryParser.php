@@ -16,6 +16,7 @@ class FarmEntryParser
         'MESO'     => ['id' => 11, 'naziv' => '3mth-meso',      'is_new_lamb' => false, 'requires_father' => false],
         'KURBANI'  => ['id' => 12, 'naziv' => '3mth-kurbani',   'is_new_lamb' => false, 'requires_father' => false],
         'RASPLOD'  => ['id' => 13, 'naziv' => '3mth-rasplod',   'is_new_lamb' => false, 'requires_father' => false],
+        'MRTVA'     => ['id' => 14, 'naziv' => 'Mrtva ovca',     'is_new_lamb' => false, 'requires_father' => false],
     ];
 
     /**
