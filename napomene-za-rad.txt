@@ -1,0 +1,71 @@
+Mini Deployment (FARMA / Laravel)
+
+1) Uđi u projekat
+cd /home1/nlinebb6/public_html/pomoziba/farma/farma
+
+2) Povuci zadnji kod
+git pull origin main
+Ako koristiš cPanel Git dugme "Update from Remote", ovaj korak preskoči.
+
+3) Instaliraj/update PHP pakete
+php composer.phar install --no-dev --optimize-autoloader
+
+4) Očisti stare cache-ove
+php artisan optimize:clear
+
+5) Pokreni migracije
+php artisan migrate --force
+
+6) Rebuild produkcijskog cache-a (najbitnije)
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+
+
+ili ovo
+
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:clear
+
+
+7) Brza provjera da je aplikacija zdrava
+php artisan route:list | grep -E "login|telegram/webhook|admin"
+curl -I https://onlinebase.net/pomoziba/farma/farma/public/login
+
+Ako opet vidiš čudno ponašanje (redirect/405/old config):
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:clear
+grep -E "^(APP_URL|SESSION_DRIVER|DB_DATABASE|DB_USERNAME)=" .env
+
+Jednolinijska varijanta (copy/paste)
+cd /home1/nlinebb6/public_html/pomoziba/farma/farma && git pull origin main && php composer.phar install --no-dev --optimize-autoloader && php artisan optimize:clear && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache
+
+
+Mini Rollback (4 koraka)
+
+1) Uđi u projekat i vidi zadnja 3 commita
+cd /home1/nlinebb6/public_html/pomoziba/farma/farma
+git log --oneline -n 3
+
+2) Vrati se na prethodni commit
+git reset --hard HEAD~1
+
+3) Vrati Laravel u stabilno stanje
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:clear
+
+4) Ako je migration bio problematičan, vrati zadnji migration batch
+php artisan migrate:rollback --step=1 --force
+
+Sigurnija alternativa bez reset --hard (preporučeno)
+git revert --no-edit HEAD
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:clear
+
+Brzi health check poslije rollbacka
+curl -I https://onlinebase.net/pomoziba/farma/farma/public/login
+php artisan route:list | grep -E "login|admin|telegram/webhook"
