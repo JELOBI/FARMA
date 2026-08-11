@@ -69,3 +69,17 @@ php artisan route:clear
 Brzi health check poslije rollbacka
 curl -I https://onlinebase.net/pomoziba/farma/farma/public/login
 php artisan route:list | grep -E "login|admin|telegram/webhook"
+
+
+
+2) Ručno pokretanje
+U terminalu na serveru (u rootu Laravel app-a):
+
+današnji datum:
+php artisan farma:daily-csv --no-send
+
+tačan datum:
+php artisan farma:daily-csv --date=2026-08-10 --no-send
+
+ako želiš eksplicitno primaoca:
+php artisan farma:daily-csv --email=tvoj@email.com --no-send

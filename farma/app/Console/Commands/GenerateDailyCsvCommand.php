@@ -5,7 +5,10 @@ namespace App\Console\Commands;
 use App\Models\TelegramUnos;
 use App\Services\TelegramBotService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class GenerateDailyCsvCommand extends Command
 {
@@ -37,9 +40,28 @@ class GenerateDailyCsvCommand extends Command
             ->filter()
             ->values();
 
-        $unosi = TelegramUnos::whereDate('datum', $datum)
-            ->orderBy('id')
-            ->get();
+        $unosi = collect();
+
+        // Primarno čitaj iz nove tabele farm_entries
+        if (Schema::hasTable('farm_entries')) {
+            $unosi = DB::table('farm_entries')
+                ->whereDate('entry_date', $datumStr)
+                ->orderBy('id')
+                ->get()
+                ->map(function ($u) {
+                    $u->datum = Carbon::parse($u->entry_date);
+                    $u->zadnjih_5_id = $u->zadnjih_5_brojeva_id ?? null;
+                    $u->telegram_user = $u->entered_by ?? null;
+                    return $u;
+                });
+        }
+
+        // Fallback na staru tabelu telegram_unosi
+        if ($unosi->isEmpty() && Schema::hasTable('telegram_unosi')) {
+            $unosi = TelegramUnos::whereDate('datum', $datum)
+                ->orderBy('id')
+                ->get();
+        }
 
         $ownerChatId = config('telegram.owner_chat_id');
 
