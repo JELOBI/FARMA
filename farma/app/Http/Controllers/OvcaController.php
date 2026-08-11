@@ -19,6 +19,7 @@ use App\Models\Parenje;
 use App\Models\Premjestanje;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class OvcaController extends Controller
@@ -90,9 +91,12 @@ class OvcaController extends Controller
             ->orderBy('datum_rodjenja', 'desc')
             ->get();
 
-        $parenja = Parenje::where('id_ovca', $cips)
-            ->orderBy('datum_parenja', 'desc')
-            ->get();
+        $parenja = collect();
+        if (class_exists(Parenje::class) && Schema::hasTable('parenja')) {
+            $parenja = Parenje::where('id_ovca', $cips)
+                ->orderBy('datum_parenja', 'desc')
+                ->get();
+        }
 
         $stale  = Stala::orderBy('naziv')->get();
         $torovi = Tor::with('stala')->orderBy('naziv')->get();

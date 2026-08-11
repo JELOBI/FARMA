@@ -360,7 +360,7 @@
                     <span><i class="bi bi-graph-up me-2"></i>Težinska evidencija</span>
                     @can('farmer')
                     @endcan
-                    @if(!$ovca->uginuce && auth()->user()->isFarmer())
+                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
                     <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalTezina">
                         <i class="bi bi-plus-circle me-1"></i>Dodaj mjerenje
                     </button>
@@ -400,7 +400,7 @@
             <div class="card card-farma">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-gender-female me-2"></i>Evidencija parenja</span>
-                    @if(!$ovca->uginuce && auth()->user()->isFarmer())
+                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
                     <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalParenje">
                         <i class="bi bi-plus-circle me-1"></i>Evidentiraj parenje
                     </button>
@@ -420,7 +420,7 @@
                                     <th>Datum potvrde</th>
                                     <th>Mjesec gravidnosti</th>
                                     <th>Napomena</th>
-                                    @if(!$ovca->uginuce && auth()->user()->isFarmer())
+                                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
                                     <th></th>
                                     @endif
                                 </tr>
@@ -451,7 +451,7 @@
                                         @endif
                                     </td>
                                     <td class="text-muted small">{{ $par->napomena ?? '—' }}</td>
-                                    @if(!$ovca->uginuce && auth()->user()->isFarmer())
+                                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
                                     <td>
                                         @if(!$par->datum_potvrde)
                                             <button type="button"
@@ -479,7 +479,7 @@
             <div class="card card-farma h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-heart me-2"></i>Evidencija janjenja</span>
-                    @if(!$ovca->uginuce && auth()->user()->isFarmer())
+                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
                     <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalJanjenje">
                         <i class="bi bi-plus-circle me-1"></i>Dodaj
                     </button>
@@ -517,7 +517,7 @@
             <div class="card card-farma h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <span><i class="bi bi-arrows-move me-2"></i>Historija premještanja</span>
-                    @if(!$ovca->uginuce && auth()->user()->isFarmer())
+                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
                     <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalPremjesti">
                         <i class="bi bi-plus-circle me-1"></i>Premjesti
                     </button>
@@ -610,7 +610,7 @@
 @endif
 
 {{-- Modal: Dodavanje mjerenja težine --}}
-@if(!$ovca->uginuce && auth()->user()->isFarmer())
+@if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
 <div class="modal fade" id="modalTezina" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -683,7 +683,7 @@
 </div>
 
 {{-- Modal: Evidencija parenja --}}
-@if(!$ovca->uginuce && auth()->user()->isFarmer())
+@if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
 <div class="modal fade" id="modalParenje" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">

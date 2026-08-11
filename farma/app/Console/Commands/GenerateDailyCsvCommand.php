@@ -5,18 +5,17 @@ namespace App\Console\Commands;
 use App\Models\TelegramUnos;
 use App\Services\TelegramBotService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Mail;
 
 class GenerateDailyCsvCommand extends Command
 {
     protected $signature   = 'farma:daily-csv
                                 {--date= : Datum u formatu YYYY-MM-DD (default: danas)}
-                                {--no-send : Generišite CSV ali ne šaljite Telegramom}';
-    protected $description = 'Generiše dnevni CSV sa Telegram unosima i šalje ga vlasniku';
-
-    public function __construct(private readonly TelegramBotService $bot)
-    {
-        parent::__construct();
-    }
+                                {--email= : Primaoci (jedan ili više emailova, odvojeni zarezom)}
+                                {--no-email : Generišite CSV ali ne šaljite email}
+                                {--telegram : Opcionalno pošalji i Telegramom}
+                                {--no-send : Legacy opcija - ne šalji Telegramom}';
+    protected $description = 'Generiše dnevni CSV i šalje ga emailom (Telegram opcionalno)';
 
     public function handle(): int
     {
@@ -32,6 +31,12 @@ class GenerateDailyCsvCommand extends Command
         $datumStr = $datum->format('Y-m-d');
         $this->info("Generiše CSV za: {$datumStr}");
 
+        $recipientString = (string) ($this->option('email') ?: env('DAILY_CSV_EMAIL', ''));
+        $recipients = collect(explode(',', $recipientString))
+            ->map(fn($m) => trim($m))
+            ->filter()
+            ->values();
+
         $unosi = TelegramUnos::whereDate('datum', $datum)
             ->orderBy('id')
             ->get();
@@ -41,12 +46,30 @@ class GenerateDailyCsvCommand extends Command
         if ($unosi->isEmpty()) {
             $this->warn("Nema unosa za {$datumStr}.");
 
-            if ($ownerChatId && !$this->option('no-send')) {
-                $this->bot->sendMessage($ownerChatId,
-                    "📊 <b>Dnevni izvještaj — {$datum->format('d.m.Y')}</b>\n\n" .
-                    "ℹ️ Nema unesenih podataka za danas."
+            if (!$this->option('no-email') && $recipients->isNotEmpty()) {
+                try {
+                    $subject = "FARMA dnevni izvještaj ({$datum->format('d.m.Y')})";
+                    $body = "Nema unesenih podataka za {$datum->format('d.m.Y')}.";
+
+                    Mail::raw($body, function ($message) use ($recipients, $subject) {
+                        $message->to($recipients->all())
+                            ->subject($subject);
+                    });
+
+                    $this->info('Email obavještenje poslano.');
+                } catch (\Throwable $e) {
+                    $this->error('Slanje emaila nije uspjelo: ' . $e->getMessage());
+                }
+            } elseif (!$this->option('no-email')) {
+                $this->warn('Email nije poslan: postavite DAILY_CSV_EMAIL ili koristite --email=...');
+            }
+
+            if ($ownerChatId && $this->option('telegram') && !$this->option('no-send')) {
+                app(TelegramBotService::class)->sendMessage(
+                    $ownerChatId,
+                    "📊 <b>Dnevni izvještaj — {$datum->format('d.m.Y')}</b>\n\nℹ️ Nema unesenih podataka za danas."
                 );
-                $this->info('Obavještenje poslano vlasniku.');
+                $this->info('Telegram obavještenje poslano vlasniku.');
             }
             return self::SUCCESS;
         }
@@ -99,8 +122,40 @@ class GenerateDailyCsvCommand extends Command
 
         $this->info("CSV snimljen: {$csvPath} ({$unosi->count()} unosa)");
 
+        // ── Pošalji email ──────────────────────────────────────────────
+        if (!$this->option('no-email') && $recipients->isNotEmpty()) {
+            try {
+                $summaryText = $unosi->groupBy('status_naziv')
+                    ->map(fn($grupa) => $grupa->count())
+                    ->sortKeys()
+                    ->map(fn($cnt, $naziv) => "- {$naziv}: {$cnt}")
+                    ->implode("\n");
+
+                $subject = "FARMA dnevni CSV ({$datum->format('d.m.Y')})";
+                $body = "Dnevni izvještaj za {$datum->format('d.m.Y')}\n" .
+                    "Ukupno unosa: {$unosi->count()}\n\n" .
+                    ($summaryText ?: '- Bez statusa') . "\n\n" .
+                    "CSV je u prilogu.";
+
+                Mail::raw($body, function ($message) use ($recipients, $subject, $csvPath, $filename) {
+                    $message->to($recipients->all())
+                        ->subject($subject)
+                        ->attach($csvPath, [
+                            'as' => $filename,
+                            'mime' => 'text/csv',
+                        ]);
+                });
+
+                $this->info('CSV poslan emailom.');
+            } catch (\Throwable $e) {
+                $this->error('Slanje emaila nije uspjelo: ' . $e->getMessage());
+            }
+        } elseif (!$this->option('no-email')) {
+            $this->warn('Email nije poslan: postavite DAILY_CSV_EMAIL ili koristite --email=...');
+        }
+
         // ── Pošalji vlasniku ───────────────────────────────────────────
-        if ($ownerChatId && !$this->option('no-send')) {
+        if ($ownerChatId && $this->option('telegram') && !$this->option('no-send')) {
             $summary = $unosi->groupBy('status_naziv')
                 ->map(fn($grupa) => $grupa->count())
                 ->sortKeys()
@@ -114,7 +169,7 @@ class GenerateDailyCsvCommand extends Command
                 $summary . "\n\n" .
                 "⬇️ CSV je u prilogu — importujte u softver.";
 
-            $result = $this->bot->sendDocument($ownerChatId, $csvPath, $caption);
+            $result = app(TelegramBotService::class)->sendDocument($ownerChatId, $csvPath, $caption);
 
             if ($result['ok'] ?? false) {
                 $this->info('CSV poslan vlasniku putem Telegrama.');
