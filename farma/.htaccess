@@ -1,28 +1,18 @@
 # ──────────────────────────────────────────────────────────────────────────
 # Zaštita Laravel projekta kada je cijeli folder unutar public_html.
 #
-# Sve zahtjeve preusmjerava u public/ (tamo je jedini javni ulaz: index.php),
-# tako da fajlovi kao što su storage/logs/laravel.log, .env, composer.json,
-# vendor/, database/ ... NISU direktno dostupni preko weba.
+# Sve izvan public/ (storage/logs/laravel.log, .env, composer.json, vendor/,
+# database/ ...) vraća 404. Namjerno BEZ mod_rewrite — rutiranje aplikacije
+# u public/.htaccess ostaje netaknuto (verzija sa RewriteRule je na ovom
+# hostingu pravila petlju preusmjeravanja i grešku 500).
 #
-# Ako je document root domene već podešen na farma/public, ovaj fajl se ne
-# koristi i ne smeta.
+# Putanja ispod mora odgovarati URL-u aplikacije. Ako se aplikacija premjesti,
+# prilagodite je (u suprotnom zaštita prestaje da važi, ali sajt i dalje radi).
 # ──────────────────────────────────────────────────────────────────────────
 
-Options -Indexes
-
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-
-    # Skriveni fajlovi i folderi (.env, .git, .htaccess ...) — uvijek zabranjeno
-    RewriteRule (^|/)\.(?!well-known/) - [F,L]
-
-    # Sve ostalo ide kroz public/
-    RewriteRule ^$ public/ [L]
-    RewriteRule ^((?!public/).*)$ public/$1 [L]
-</IfModule>
-
-# Ako mod_rewrite nije dostupan, ne služi ništa iz ovog foldera direktno.
-<IfModule !mod_rewrite.c>
-    Require all denied
+<IfModule mod_alias.c>
+    # Korijen projekta → aplikacija
+    RedirectMatch 302 ^/pomoziba/farma/farma/?$ /pomoziba/farma/farma/public/
+    # Sve ostalo izvan public/ → 404
+    RedirectMatch 404 ^/pomoziba/farma/farma/(?!public(/|$)).+
 </IfModule>
