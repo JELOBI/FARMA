@@ -18,8 +18,8 @@
     {{-- ── Postavke ───────────────────────────────────────────────────── --}}
     <div id="ekranPostavke">
         <h4 class="mb-3"><i class="bi bi-upc-scan me-2 text-success"></i>Režim štale</h4>
-        <p class="text-muted">Izaberite šta radite, pa skenirajte ovce jednu za drugom RFID čitačem
-            (ili ukucajte zadnjih 5 cifara CIPS-a). Svako skeniranje se odmah upisuje i može se poništiti.</p>
+        <p class="text-muted">Izaberite šta radite, pa skenirajte ovce jednu za drugom RFID čitačem,
+            barkod markice kamerom (<i class="bi bi-camera"></i>) ili ukucajte zadnjih 5 cifara CIPS-a. Svako skeniranje se odmah upisuje i može se poništiti.</p>
 
         <div class="row g-2 mb-3" id="akcije">
             @foreach($akcije as $kljuc => $a)
@@ -123,6 +123,9 @@
         <div class="input-group input-group-lg mb-2">
             <input type="text" id="kod" class="form-control skener-polje" autocomplete="off" inputmode="none"
                    placeholder="Skenirajte ovcu…">
+            <button type="button" class="btn btn-outline-secondary" id="btnKamera" title="Skeniraj barkod kamerom">
+                <i class="bi bi-camera"></i>
+            </button>
             <button type="button" class="btn btn-outline-secondary" id="btnTastatura" title="Sistemska tastatura">
                 <i class="bi bi-keyboard"></i>
             </button>
@@ -489,6 +492,13 @@
         kod.setAttribute('inputmode', kod.getAttribute('inputmode') === 'none' ? 'text' : 'none');
         kod.blur(); fokus();
     });
+
+    // Barkod kamerom: očitani broj ide u isto polje i odmah se obrađuje
+    if (window.FarmaBarkod && FarmaBarkod.podrzano) {
+        $('btnKamera').addEventListener('click', () => FarmaBarkod.otvori(upit => { kod.value = upit; obradi(); }));
+    } else {
+        $('btnKamera').classList.add('d-none');
+    }
 
     kod.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); clearTimeout(tajmer); obradi(); }

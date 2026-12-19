@@ -20,8 +20,13 @@
 
                 <div class="mb-2">
                     <label class="form-label fw-semibold">Koja je ovca? <small class="text-muted fw-normal">(zadnjih 5 cifara CIPS-a, interni broj ili cijeli CIPS)</small></label>
-                    <input type="text" id="trazi" class="form-control form-control-lg" inputmode="numeric" autocomplete="off"
-                           placeholder="npr. 33669" value="{{ old('cips', $cips) }}">
+                    <div class="input-group input-group-lg">
+                        <input type="text" id="trazi" class="form-control" inputmode="numeric" autocomplete="off"
+                               placeholder="npr. 33669" value="{{ old('cips', $cips) }}">
+                        <button type="button" class="btn btn-outline-secondary" data-barkod="#trazi" title="Skeniraj barkod kamerom">
+                            <i class="bi bi-camera"></i><span class="d-none d-sm-inline ms-1">Barkod</span>
+                        </button>
+                    </div>
                 </div>
                 <div id="kandidati" class="list-group mb-3"></div>
 

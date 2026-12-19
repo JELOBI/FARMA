@@ -42,6 +42,9 @@
                 <label class="form-label fw-semibold">2. Zadnjih 5 cifara CIPS-a ili interni broj</label>
                 <div class="input-group input-group-lg mb-2">
                     <input type="text" id="trazi" class="form-control skener-polje" autocomplete="off" inputmode="none" placeholder="npr. 33669">
+                    <button type="button" class="btn btn-outline-secondary" data-barkod="#trazi" title="Skeniraj barkod kamerom">
+                        <i class="bi bi-camera"></i>
+                    </button>
                     <button type="button" class="btn btn-outline-secondary" id="btnTastatura" title="Sistemska tastatura (slova)">
                         <i class="bi bi-keyboard"></i>
                     </button>

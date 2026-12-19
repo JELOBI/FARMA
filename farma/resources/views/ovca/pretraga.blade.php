@@ -23,6 +23,10 @@
                         autofocus
                         autocomplete="off"
                     >
+                    <button type="button" class="btn btn-light" title="Skeniraj barkod kamerom"
+                            data-barkod=".search-box input[name=cips]" data-barkod-posalji>
+                        <i class="bi bi-camera"></i><span class="d-none d-sm-inline ms-1">Barkod</span>
+                    </button>
                     <button type="submit" class="btn btn-warning fw-bold">
                         <i class="bi bi-search me-1"></i>Pretraži
                     </button>

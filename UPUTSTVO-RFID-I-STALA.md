@@ -19,6 +19,18 @@ Na bilo kojoj stranici:
 
 Ako više ovaca ima iste zadnje cifre, aplikacija ponudi listu za izbor.
 
+### Barkod sa žute markice (kamera telefona)
+
+Gdje god postoji dugme 📷 (početna pretraga, meni, režim štale, povezivanje RFID-a):
+1. pritisnite 📷 — prvi put telefon pita dozvolu za kameru → **Dozvoli**,
+2. držite telefon 10–20 cm od markice, tako da barkod bude unutar žutog okvira,
+3. kad se čuje "bip" i okvir pozeleni, ovca je pronađena.
+
+Savjeti: u mraku upalite **Lampa**; za sitnu markicu probajte **2×**. Prljavu markicu prvo obrišite —
+blato preko crtica barkoda onemogućava očitavanje. Ispod slike piše očitani broj.
+
+RFID čitač je i dalje najbrži (ne mora se vidjeti markica); barkod je zamjena kad čitač nije pri ruci.
+
 ## 3. Povezivanje RFID markica sa ovcama (jednom za svaku ovcu)
 
 Broj na RFID markici **nije isti** kao CIPS, pa se svaka markica jednom poveže sa ovcom.

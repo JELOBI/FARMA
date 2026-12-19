@@ -20,6 +20,9 @@ class OvcaPretraga
 {
     public const MAX_KANDIDATA = 30;
 
+    /** Serijski broj na markici (BA 4 2 01733669 → 01733669). */
+    public const SERIJSKI_CIFARA = 8;
+
     public function pronadji(?string $unos): array
     {
         $q = trim((string) $unos);
@@ -46,6 +49,12 @@ class OvcaPretraga
                 return ['tip' => 'ovca', 'ovca' => $ovca, 'unos' => $q];
             }
 
+            // Ručni čitač barkoda upisuje cijeli broj sa markice (npr. 4201733669) —
+            // pravi RFID ima 15 cifara, pa kraće brojeve probaj i kao CIPS
+            if (strlen($rfid) <= 12 && ($ovca = $this->jedinaPoSerijskom($rfid))) {
+                return ['tip' => 'ovca', 'ovca' => $ovca, 'unos' => $q];
+            }
+
             return ['tip' => 'nepoznat_rfid', 'rfid' => $rfid, 'unos' => $q];
         }
 
@@ -57,6 +66,11 @@ class OvcaPretraga
 
         // 4. Interni / redni broj, ili CIPS koji završava unesenim ciframa
         $kandidati = $this->kandidati($q);
+
+        // Barkod/CIPS u drugom obliku (BA4201733669 ↔ BA42-01733669): serijski broj markice
+        if ($kandidati->isEmpty() && strlen(preg_replace('/\D/', '', $q)) > self::SERIJSKI_CIFARA) {
+            $kandidati = $this->kandidati(substr(preg_replace('/\D/', '', $q), -self::SERIJSKI_CIFARA));
+        }
 
         if ($kandidati->isEmpty()) {
             return ['tip' => 'nema', 'unos' => $q];
@@ -97,6 +111,26 @@ class OvcaPretraga
                 $o->cips,
             ])
             ->values();
+    }
+
+    /**
+     * Jedina ovca čiji CIPS završava serijskim brojem (zadnjih 8 cifara) unosa —
+     * prednost ima ovca u stadu.
+     */
+    private function jedinaPoSerijskom(string $cifre): ?Ovca
+    {
+        if (strlen($cifre) < self::SERIJSKI_CIFARA) {
+            return null;
+        }
+
+        $sve    = $this->kandidati(substr($cifre, -self::SERIJSKI_CIFARA));
+        $uStadu = $sve->filter->jeUStadu()->values();
+
+        if ($uStadu->count() === 1) {
+            return $uStadu->first();
+        }
+
+        return ($uStadu->isEmpty() && $sve->count() === 1) ? $sve->first() : null;
     }
 
     /** Kratak opis ovce za JSON odgovore (skener, uparivanje). */

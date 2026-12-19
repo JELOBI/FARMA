@@ -99,6 +99,9 @@
             border-radius: 20px 0 0 20px;
         }
         .nav-skener .btn {
+            border-radius: 0;
+        }
+        .nav-skener .btn:last-child {
             border-radius: 0 20px 20px 0;
         }
         @media print {
@@ -205,7 +208,9 @@
             <form class="nav-skener d-flex my-2 my-xl-0 me-xl-3" method="GET" action="{{ route('ovca.skeniraj') }}" role="search">
                 <input class="form-control form-control-sm" type="search" name="q" autocomplete="off"
                        placeholder="Skeniraj / traži ovcu…" aria-label="Skeniraj ili traži ovcu">
-                <button class="btn btn-sm btn-warning" type="submit" title="Traži"><i class="bi bi-upc-scan"></i></button>
+                <button class="btn btn-sm btn-outline-light" type="button" title="Skeniraj barkod kamerom"
+                        data-barkod=".nav-skener input[name=q]" data-barkod-posalji><i class="bi bi-camera"></i></button>
+                <button class="btn btn-sm btn-warning" type="submit" title="Traži"><i class="bi bi-search"></i></button>
             </form>
             @endunless
             @endauth
@@ -273,6 +278,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 @auth
+@include('partials.barkod-kamera')
 @unless(request()->routeIs('skeniranje.*', 'rfid.*'))
 <script>
 /**
