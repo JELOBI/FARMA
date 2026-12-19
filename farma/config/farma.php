@@ -42,4 +42,17 @@ return [
     |--------------------------------------------------------------------------
     */
     'skeniranje_ponisti_sati' => 24,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Čitanje broja sa markice pomoću AI (Claude)
+    |--------------------------------------------------------------------------
+    | Uključeno samo ako je ANTHROPIC_API_KEY postavljen u .env. Slika se šalje
+    | Anthropicu na čitanje i ne čuva se na serveru. Dnevni limit štiti od
+    | neočekivanog troška (svako čitanje košta djelić centa).
+    */
+    'ai_kljuc'           => env('ANTHROPIC_API_KEY'),
+    'ai_model'           => env('FARMA_AI_MODEL', 'claude-haiku-5-5'),
+    'ai_dnevni_limit'    => (int) env('FARMA_AI_DNEVNI_LIMIT', 500),
+    'ai_timeout_sekundi' => 20,
 ];

@@ -9,6 +9,7 @@ use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\RfidController;
 use App\Http\Controllers\SkeniranjeController;
 use App\Http\Controllers\IzvjestajController;
+use App\Http\Controllers\MarkicaController;
 
 // ── Telegram Webhook (bez CSRF-a — autentikacija se vrši secret tokenom u headeru) ──
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
@@ -32,6 +33,11 @@ Route::middleware(['role:worker'])->group(function () {
     Route::get('/api/ovce/autocomplete',    [OvcaController::class, 'autocomplete'])->name('ovca.autocomplete');
     Route::get('/api/ovce/privremeni-cips', [OvcaController::class, 'generirajPrivremeniCips'])->name('ovca.privremeni.cips');
     Route::get('/api/ovce/kandidati',       [RfidController::class, 'kandidati'])->name('ovca.kandidati');
+
+    // Fotografija markice → AI čita broj (max 20 slika u minuti po korisniku)
+    Route::post('/api/ovce/procitaj-markicu', [MarkicaController::class, 'procitaj'])
+        ->middleware('throttle:20,1')
+        ->name('ovca.markica.procitaj');
 
     // Skeniranje / brza pretraga (RFID, CIPS, zadnje cifre, interni broj)
     Route::get('/skeniraj', [OvcaController::class, 'skeniraj'])->name('ovca.skeniraj');

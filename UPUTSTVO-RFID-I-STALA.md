@@ -19,17 +19,26 @@ Na bilo kojoj stranici:
 
 Ako više ovaca ima iste zadnje cifre, aplikacija ponudi listu za izbor.
 
-### Barkod sa žute markice (kamera telefona)
+### Kamera telefona: barkod ili broj sa žute markice
 
 Gdje god postoji dugme 📷 (početna pretraga, meni, režim štale, povezivanje RFID-a):
 1. pritisnite 📷 — prvi put telefon pita dozvolu za kameru → **Dozvoli**,
 2. držite telefon 10–20 cm od markice, tako da barkod bude unutar žutog okvira,
 3. kad se čuje "bip" i okvir pozeleni, ovca je pronađena.
 
-Savjeti: u mraku upalite **Lampa**; za sitnu markicu probajte **2×**. Prljavu markicu prvo obrišite —
-blato preko crtica barkoda onemogućava očitavanje. Ispod slike piše očitani broj.
+**Ako se barkod ne očita** (prljava ili izgrebana markica), pritisnite **Pročitaj broj**: aplikacija
+uslika markicu, a AI pročita otisnuti broj (npr. BA 4 2 01733669) za 2–5 sekundi. Markica može biti
+i naopako okrenuta. Ovca se otvara samo ako postoji u bazi; ako ne postoji, ili se broj sa zelene
+markice ne slaže sa kartonom, aplikacija upozori i pita **Nastavi / Ponovo**.
 
-RFID čitač je i dalje najbrži (ne mora se vidjeti markica); barkod je zamjena kad čitač nije pri ruci.
+Savjeti: u mraku upalite **Lampa** (💡); za sitnu markicu probajte **2×**. Ispod slike piše pročitani broj.
+
+RFID čitač je i dalje najbrži (ne mora se vidjeti markica); kamera je zamjena kad čitač nije pri ruci.
+
+> **Za administratora:** čitanje broja radi samo kad je u `.env` na serveru postavljen
+> `ANTHROPIC_API_KEY` (Anthropic račun sa kreditom). Svako čitanje košta oko 0,04 centa (USD).
+> Dnevno je dozvoljeno najviše 500 čitanja (`FARMA_AI_DNEVNI_LIMIT`). Fotografije se šalju Anthropicu
+> na čitanje i ne čuvaju se na serveru.
 
 ## 3. Povezivanje RFID markica sa ovcama (jednom za svaku ovcu)
 
