@@ -19,7 +19,7 @@
     <div id="ekranPostavke">
         <h4 class="mb-3"><i class="bi bi-upc-scan me-2 text-success"></i>Režim štale</h4>
         <p class="text-muted">Izaberite šta radite, pa skenirajte ovce jednu za drugom RFID čitačem
-            (ili ukucajte zadnje cifre CIPS-a). Svako skeniranje se odmah upisuje i može se poništiti.</p>
+            (ili ukucajte zadnjih 5 cifara CIPS-a). Svako skeniranje se odmah upisuje i može se poništiti.</p>
 
         <div class="row g-2 mb-3" id="akcije">
             @foreach($akcije as $kljuc => $a)
@@ -136,7 +136,7 @@
         <div id="panel" class="mb-3 d-none"></div>
 
         <details class="mb-3" id="rucniUnos">
-            <summary class="text-muted small">Ručni unos (zadnje cifre CIPS-a / interni broj)</summary>
+            <summary class="text-muted small">Ručni unos (zadnjih 5 cifara CIPS-a / interni broj)</summary>
             <div id="tastaturaKod" class="mt-2"></div>
         </details>
 
@@ -372,7 +372,7 @@
     function panelPovezi(rfid) {
         otvoriPanel(
             '<div class="fw-semibold mb-1">Poveži markicu sa ovcom</div>' +
-            '<div class="text-muted small mb-2">Ukucajte zadnje cifre CIPS-a ili interni broj:</div>' +
+            '<div class="text-muted small mb-2">Ukucajte zadnjih 5 cifara CIPS-a ili interni broj:</div>' +
             '<input type="text" id="traziOvcu" class="form-control form-control-lg skener-polje mb-2" inputmode="none" autocomplete="off">' +
             '<div class="list-group mb-2" id="kandidatiPovezi"></div>' +
             '<div id="tastaturaPovezi"></div>' +

@@ -8,7 +8,7 @@
     <div class="container">
         <i class="bi bi-search" style="font-size: 3rem; opacity: 0.8;"></i>
         <h1 class="mt-2 mb-1">Pretraga ovce</h1>
-        <p class="lead mb-4 opacity-75">Skenirajte RFID markicu, unesite CIPS, interni broj ili samo zadnje cifre CIPS-a</p>
+        <p class="lead mb-4 opacity-75">Skenirajte RFID markicu, unesite CIPS, interni broj ili zadnjih 5 cifara CIPS-a</p>
 
         <div class="search-box">
             <form method="POST" action="{{ route('ovca.pretrazi') }}">
@@ -18,7 +18,7 @@
                         type="text"
                         name="cips"
                         class="form-control @error('cips') is-invalid @enderror"
-                        placeholder="RFID, CIPS ili zadnje cifre..."
+                        placeholder="RFID, CIPS ili zadnjih 5 cifara..."
                         value="{{ old('cips') }}"
                         autofocus
                         autocomplete="off"
@@ -45,7 +45,7 @@
                     <div class="card card-farma p-3">
                         <i class="bi bi-search text-success" style="font-size: 2rem;"></i>
                         <h6 class="mt-2 mb-1">Skenirajte ili pretražite</h6>
-                        <small class="text-muted">RFID čitač, CIPS, interni broj ili zadnje 4 cifre CIPS-a</small>
+                        <small class="text-muted">RFID čitač, CIPS, interni broj ili zadnjih 5 cifara CIPS-a</small>
                     </div>
                 </div>
                 <div class="col-md-4">

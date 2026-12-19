@@ -67,7 +67,7 @@ class OvcaController extends Controller
                 return view('ovca.rezultati', ['unos' => $rez['unos'], 'ovce' => $rez['ovce']]);
 
             default:
-                // Kratak broj (npr. zadnje 4 cifre) koji ne postoji → ne nudimo ga kao novi CIPS
+                // Kratak broj (npr. zadnjih 5 cifara) koji ne postoji → ne nudimo ga kao novi CIPS
                 if (preg_match('/^\d{1,5}$/', $rez['unos'])) {
                     return view('ovca.rezultati', ['unos' => $rez['unos'], 'ovce' => collect()]);
                 }

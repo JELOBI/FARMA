@@ -34,7 +34,7 @@ final class Rfid
 
     /**
      * Da li uneseni tekst izgleda kao RFID broj (samo cifre/razmaci/crtice,
-     * dovoljno dug). Kratki unosi (npr. zadnje 4 cifre CIPS-a) nisu RFID.
+     * dovoljno dug). Kratki unosi (npr. zadnjih 5 cifara CIPS-a) nisu RFID.
      */
     public static function izgledaKaoRfid(?string $sirovo): bool
     {

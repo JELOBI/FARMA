@@ -19,9 +19,9 @@
                 </div>
 
                 <div class="mb-2">
-                    <label class="form-label fw-semibold">Koja je ovca? <small class="text-muted fw-normal">(zadnje cifre CIPS-a, interni broj ili cijeli CIPS)</small></label>
+                    <label class="form-label fw-semibold">Koja je ovca? <small class="text-muted fw-normal">(zadnjih 5 cifara CIPS-a, interni broj ili cijeli CIPS)</small></label>
                     <input type="text" id="trazi" class="form-control form-control-lg" inputmode="numeric" autocomplete="off"
-                           placeholder="npr. 3669" value="{{ old('cips', $cips) }}">
+                           placeholder="npr. 33669" value="{{ old('cips', $cips) }}">
                 </div>
                 <div id="kandidati" class="list-group mb-3"></div>
 

@@ -13,7 +13,7 @@
     </div>
 
     <div class="alert alert-light border small">
-        <strong>Postupak:</strong> 1) skenirajte RFID markicu čitačem &nbsp; 2) ukucajte zadnje cifre CIPS-a (ili interni broj)
+        <strong>Postupak:</strong> 1) skenirajte RFID markicu čitačem &nbsp; 2) ukucajte zadnjih 5 cifara CIPS-a (ili interni broj)
         &nbsp; 3) potvrdite. Zatim sljedeća ovca.
     </div>
 
@@ -39,9 +39,9 @@
                         <i class="bi bi-arrow-counterclockwise me-1"></i>Drugo skeniranje
                     </button>
                 </div>
-                <label class="form-label fw-semibold">2. Zadnje cifre CIPS-a ili interni broj</label>
+                <label class="form-label fw-semibold">2. Zadnjih 5 cifara CIPS-a ili interni broj</label>
                 <div class="input-group input-group-lg mb-2">
-                    <input type="text" id="trazi" class="form-control skener-polje" autocomplete="off" inputmode="none" placeholder="npr. 3669">
+                    <input type="text" id="trazi" class="form-control skener-polje" autocomplete="off" inputmode="none" placeholder="npr. 33669">
                     <button type="button" class="btn btn-outline-secondary" id="btnTastatura" title="Sistemska tastatura (slova)">
                         <i class="bi bi-keyboard"></i>
                     </button>

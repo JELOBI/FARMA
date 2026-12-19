@@ -15,7 +15,7 @@ za skeniranje ima **svoju numeričku tastaturu**. Dugme ⌨ vraća sistemsku tas
 
 Na bilo kojoj stranici:
 - **skenirajte ovcu** → odmah se otvara njen karton, ili
-- u polje **"Skeniraj / traži ovcu"** (gore u meniju) upišite CIPS, interni broj ili **zadnje 4 cifre CIPS-a**.
+- u polje **"Skeniraj / traži ovcu"** (gore u meniju) upišite CIPS, interni broj ili **zadnjih 5 cifara CIPS-a** (npr. 33669 za markicu BA 4 2 01733669).
 
 Ako više ovaca ima iste zadnje cifre, aplikacija ponudi listu za izbor.
 
@@ -25,7 +25,7 @@ Broj na RFID markici **nije isti** kao CIPS, pa se svaka markica jednom poveže 
 
 **Meni → RFID**:
 1. skenirajte markicu,
-2. ukucajte zadnje cifre CIPS-a (ili interni broj),
+2. ukucajte zadnjih 5 cifara CIPS-a (ili interni broj),
 3. dodirnite **Poveži**. Zatim sljedeća ovca.
 
 Gore desno se vidi koliko ovaca već ima markicu. Ako se u radu skenira markica koja još nije
