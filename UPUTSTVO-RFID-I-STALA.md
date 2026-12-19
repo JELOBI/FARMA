@@ -1,0 +1,67 @@
+# RFID čitač, režim štale i izvještaji
+
+## 1. Povezivanje čitača AWR250 sa telefonom (jednom)
+
+1. Na čitaču otvorite meni → **Bluetooth** → **Set BT Profile** → izaberite **HID**.
+   (Ne birati "HID Smart" ni "BLE".)
+2. Na telefonu: **Postavke → Bluetooth** → uparite uređaj **AWR250**.
+3. Provjera: otvorite Bilješke (Notes) i skenirajte ovcu. Treba se pojaviti broj od 15 cifara,
+   npr. `070000012345678`.
+
+Dok je čitač spojen, telefon ponekad sakrije svoju tastaturu. Zato aplikacija na ekranima
+za skeniranje ima **svoju numeričku tastaturu**. Dugme ⌨ vraća sistemsku tastaturu (za slova).
+
+## 2. Brzo pronalaženje ovce
+
+Na bilo kojoj stranici:
+- **skenirajte ovcu** → odmah se otvara njen karton, ili
+- u polje **"Skeniraj / traži ovcu"** (gore u meniju) upišite CIPS, interni broj ili **zadnje 4 cifre CIPS-a**.
+
+Ako više ovaca ima iste zadnje cifre, aplikacija ponudi listu za izbor.
+
+## 3. Povezivanje RFID markica sa ovcama (jednom za svaku ovcu)
+
+Broj na RFID markici **nije isti** kao CIPS, pa se svaka markica jednom poveže sa ovcom.
+
+**Meni → RFID**:
+1. skenirajte markicu,
+2. ukucajte zadnje cifre CIPS-a (ili interni broj),
+3. dodirnite **Poveži**. Zatim sljedeća ovca.
+
+Gore desno se vidi koliko ovaca već ima markicu. Ako se u radu skenira markica koja još nije
+povezana, aplikacija odmah ponudi povezivanje.
+
+## 4. Režim štale (meni → Režim štale)
+
+Izaberite šta radite, podesite (lijek, štala, datum…), dodirnite **Počni skeniranje** i
+skenirajte ovce jednu za drugom:
+
+| Akcija | Šta se upisuje |
+|---|---|
+| Samo pregled | ništa, samo prikaže ovcu i upozorenja (karenca) |
+| Popis / inventura | ovca označena "u štali"; vidi se koliko je prebrojano i **koje fale** |
+| Davanje lijeka | lijek, doza i datum; upozori ako je već dobila isti lijek tog dana |
+| Premještanje | nova štala/tor + historija premještanja |
+| Mjerenje težine | nakon skeniranja se ukuca težina; odmah se vidi prirast g/dan |
+| Parenje | datum parenja, status "Parenje" |
+
+- Zeleno + kratak zvuk = upisano. Žuto = upozorenje (npr. karenca). Crveno + dug zvuk = greška.
+- Svaki upis se može **poništiti** (dugme ↺ u listi "Ova sesija") u roku od 24 sata.
+- Popis i premještanje mogu raditi farmer i administrator, a lijek i pregled svi korisnici.
+
+## 5. Izlazak iz stada
+
+Na kartonu ovce, meni **⋮** → **Izlazak iz stada**: razlog (uginuće, prodaja, klanje, ostalo),
+datum i napomena. Greška se ispravlja sa **⋮ → Vrati u stado**.
+
+## 6. Lijekovi i karenca (administrator)
+
+**Administrator → Lijekovi i karenca**: za svaki lijek unesite karencu za meso i mlijeko
+(piše na uputstvu lijeka). Nakon toga aplikacija upozorava na kartonu ovce, u režimu štale,
+pri izlasku iz stada i u izvještaju "Tretmani i karenca".
+
+## 7. Izvještaji (meni → Izvještaji)
+
+Stanje stada, janjenja i mortalitet, očekivana janjenja, tretmani i karenca, izlasci iz stada,
+registar ovaca (za veterinara/ministarstvo) i prirast. Svaki izvještaj ima dugme **Excel**
+i **Štampaj / PDF**.

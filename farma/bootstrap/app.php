@@ -23,7 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // JSON greške za api/* i za sve AJAX pozive koji traže JSON
+        // (režim štale, RFID uparivanje, inline izmjene) — inače bi greška
+        // validacije vratila redirect na HTML stranicu.
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
     })->create();

@@ -45,9 +45,12 @@
 
     {{-- RFID --}}
     <div class="col-md-6">
-        <label class="form-label fw-semibold">RFID</label>
-        <input type="number" name="RFID" class="form-control @error('RFID') is-invalid @enderror"
-               value="{{ old('RFID', $ovca->RFID ?? '') }}">
+        <label class="form-label fw-semibold">RFID <small class="text-muted fw-normal">(skenirajte čitačem ili ukucajte)</small></label>
+        <input type="text" name="RFID" inputmode="numeric" autocomplete="off" maxlength="32"
+               class="form-control font-monospace @error('RFID') is-invalid @enderror"
+               placeholder="npr. 070000012345678"
+               value="{{ old('RFID', $ovca->RFID ?? request('rfid', '')) }}"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();}">
         @error('RFID')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 

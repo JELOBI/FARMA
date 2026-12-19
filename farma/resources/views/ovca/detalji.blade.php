@@ -21,7 +21,7 @@
                 <i class="bi bi-tag-fill me-1"></i>
                 <strong>{{ $ovca->cips }}</strong>
                 @if($ovca->uginuce)
-                    <span class="badge badge-uginula"><i class="bi bi-x-circle me-1"></i>UGINULA</span>
+                    <span class="badge badge-uginula"><i class="bi bi-x-circle me-1"></i>{{ $ovca->oznaka_izlaska }}</span>
                 @else
                     <span class="badge badge-ziva"><i class="bi bi-check-circle me-1"></i>ŽIVA</span>
                 @endif
@@ -81,8 +81,8 @@
 
                 {{-- Dropdown za rijetke akcije --}}
                 <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
-                            data-bs-toggle="dropdown" title="Više opcija">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button"
+                            data-bs-toggle="dropdown" title="Više opcija (RFID, CIPS, izlazak iz stada)">
                         <i class="bi bi-three-dots-vertical"></i>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
@@ -99,23 +99,60 @@
                                 </a>
                             </li>
                         @endif
-                        @if(!$ovca->uginuce)
+                        <li>
+                            <a class="dropdown-item" href="{{ route('rfid.povezi.forma', ['cips' => $ovca->cips]) }}">
+                                <i class="bi bi-broadcast me-2"></i>{{ $ovca->RFID ? 'Zamijeni RFID markicu' : 'Poveži RFID markicu' }}
+                            </a>
+                        </li>
+                        @if(auth()->user()->isFarmer())
                             <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <form method="POST" action="{{ route('ovca.uginula', $ovca->cips) }}"
-                                      onsubmit="return confirm('Sigurno označiti ovcu kao uginulu?')">
-                                    @csrf
-                                    <button type="submit" class="dropdown-item text-danger">
-                                        <i class="bi bi-x-circle me-2"></i>Proglasi uginulom
+                            @if(!$ovca->uginuce)
+                                <li>
+                                    <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#modalIzlazak">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Izlazak iz stada (uginuće, prodaja…)
                                     </button>
-                                </form>
-                            </li>
+                                </li>
+                            @else
+                                <li>
+                                    <form method="POST" action="{{ route('ovca.vrati', $ovca->cips) }}"
+                                          onsubmit="return confirm('Vratiti ovcu u stado (poništiti izlazak)?')">
+                                        @csrf
+                                        <button type="submit" class="dropdown-item">
+                                            <i class="bi bi-arrow-return-left me-2"></i>Vrati u stado (greška)
+                                        </button>
+                                    </form>
+                                </li>
+                            @endif
                         @endif
                     </ul>
                 </div>
             </div>
         </div>
     </div>
+
+    @if($karence->isNotEmpty())
+        <div class="alert alert-danger d-flex align-items-start gap-2">
+            <i class="bi bi-exclamation-octagon-fill fs-4"></i>
+            <div>
+                <strong>Ovca je u karenci</strong> — ne smije se klati/prodati za meso, odnosno mlijeko se ne smije koristiti:
+                <ul class="mb-0 mt-1">
+                    @foreach($karence as $k)
+                        <li>{{ $k->vrsta === 'meso' ? 'Meso' : 'Mlijeko' }} do <strong>{{ $k->karenca_do->format('d.m.Y') }}</strong>
+                            — {{ $k->lijek }} ({{ $k->datum->format('d.m.Y') }})</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    @endif
+
+    @if($ovca->uginuce)
+        <div class="alert alert-secondary">
+            <i class="bi bi-box-arrow-right me-1"></i>
+            <strong>Izašla iz stada:</strong> {{ $ovca->razlog_izlaska_naziv }}
+            @if($ovca->datum_izlaska) — {{ $ovca->datum_izlaska->format('d.m.Y') }} @endif
+            @if($ovca->napomena_izlaska) <span class="text-muted">({{ $ovca->napomena_izlaska }})</span> @endif
+        </div>
+    @endif
 
     <div class="row g-4">
 
@@ -138,7 +175,22 @@
                             </tr>
                             <tr>
                                 <th class="text-muted">RFID</th>
-                                <td>{{ $ovca->RFID ?? '—' }}</td>
+                                <td>
+                                    @if($ovca->RFID)
+                                        <span class="font-monospace">{{ $ovca->rfid_formatiran }}</span>
+                                        @if(auth()->user()->isFarmer())
+                                            <form method="POST" action="{{ route('ovca.rfid.ukloni', $ovca->cips) }}" class="d-inline"
+                                                  onsubmit="return confirm('Ukloniti RFID markicu sa ove ovce?')">
+                                                @csrf
+                                                <button class="btn btn-link btn-sm text-danger p-0 ms-2" title="Ukloni markicu"><i class="bi bi-x-circle"></i></button>
+                                            </form>
+                                        @endif
+                                    @else
+                                        <a href="{{ route('rfid.povezi.forma', ['cips' => $ovca->cips]) }}" class="btn btn-sm btn-outline-success py-0">
+                                            <i class="bi bi-broadcast me-1"></i>Poveži markicu
+                                        </a>
+                                    @endif
+                                </td>
                             </tr>
                             <tr>
                                 <th class="text-muted">Spol</th>
@@ -332,7 +384,7 @@
                                         </td>
                                         <td>
                                             @if($p->uginuce)
-                                                <span class="badge badge-uginula">Uginula</span>
+                                                <span class="badge badge-uginula">{{ $p->razlog_izlaska_naziv }}</span>
                                             @else
                                                 <span class="badge badge-ziva">Živa</span>
                                             @endif
@@ -558,6 +610,55 @@
 
     </div>
 </div>
+
+{{-- Modal: Izlazak iz stada --}}
+@if(!$ovca->uginuce && auth()->user()->isFarmer())
+<div class="modal fade" id="modalIzlazak" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('ovca.izlazak', $ovca->cips) }}">
+                @csrf
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title"><i class="bi bi-box-arrow-right me-2"></i>Izlazak iz stada — {{ $ovca->cips }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Razlog <span class="text-danger">*</span></label>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach(\App\Models\Ovca::RAZLOZI_IZLASKA as $kljuc => $naziv)
+                                <input type="radio" class="btn-check" name="razlog_izlaska" id="razlog_{{ $kljuc }}" value="{{ $kljuc }}"
+                                       {{ old('razlog_izlaska', 'uginuce') === $kljuc ? 'checked' : '' }} required>
+                                <label class="btn btn-outline-danger" for="razlog_{{ $kljuc }}">{{ $naziv }}</label>
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Datum <span class="text-danger">*</span></label>
+                        <input type="date" name="datum_izlaska" class="form-control" value="{{ old('datum_izlaska', now()->format('Y-m-d')) }}"
+                               max="{{ now()->format('Y-m-d') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Napomena</label>
+                        <input type="text" name="napomena_izlaska" class="form-control" maxlength="255"
+                               placeholder="npr. kupac, uzrok uginuća…" value="{{ old('napomena_izlaska') }}">
+                    </div>
+                    @if($karence->where('vrsta', 'meso')->isNotEmpty())
+                        <div class="alert alert-danger small mb-0">
+                            <i class="bi bi-exclamation-octagon me-1"></i>Pažnja: ovca je u karenci za meso
+                            do {{ $karence->where('vrsta', 'meso')->max('karenca_do')->format('d.m.Y') }}.
+                        </div>
+                    @endif
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Odustani</button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-check-circle me-1"></i>Evidentiraj izlazak</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
 
 {{-- Modal: Davanje lijeka --}}
 @if(!$ovca->uginuce)
@@ -891,7 +992,7 @@
             const minDatum  = this.dataset.minDatum;
             const form      = document.getElementById('formPotvrdiNaparenu');
             const input     = document.getElementById('inputDatumPotvrde');
-            form.action = '/ovca/{{ $ovca->cips }}/parenje/' + parenjeId + '/potvrdi';
+            form.action = @json(url('/ovca/' . rawurlencode($ovca->cips) . '/parenje')) + '/' + parenjeId + '/potvrdi';
             input.min   = minDatum;
         });
     });

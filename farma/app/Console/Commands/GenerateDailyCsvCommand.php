@@ -34,7 +34,7 @@ class GenerateDailyCsvCommand extends Command
         $datumStr = $datum->format('Y-m-d');
         $this->info("Generiše CSV za: {$datumStr}");
 
-        $recipientString = (string) ($this->option('email') ?: env('DAILY_CSV_EMAIL', ''));
+        $recipientString = (string) ($this->option('email') ?: config('farma.daily_csv_email', ''));
         $recipients = collect(explode(',', $recipientString))
             ->map(fn($m) => trim($m))
             ->filter()

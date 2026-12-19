@@ -1,0 +1,95 @@
+@extends('layouts.app')
+@section('title', 'Očekivana janjenja')
+
+@section('content')
+<div class="container mt-4 mb-5">
+    @include('izvjestaji._zaglavlje', [
+        'naslov' => 'Očekivana janjenja', 'ikona' => 'bi-calendar-heart',
+        'podnaslov' => 'Narednih ' . $dana . ' dana · datum parenja + ' . $gestacija . ' dana',
+    ])
+
+    <form method="GET" class="d-flex gap-2 flex-wrap mb-3 no-print">
+        @foreach([14, 30, 60, 90, 150] as $d)
+            <button name="dana" value="{{ $d }}" class="btn btn-sm {{ $dana === $d ? 'btn-success' : 'btn-outline-success' }}">{{ $d }} dana</button>
+        @endforeach
+    </form>
+
+    @php
+        $kasne    = $lista->where('dana_do', '<', 0);
+        $uskoro   = $lista->where('dana_do', '>=', 0);
+    @endphp
+
+    @if($poSedmicama->isNotEmpty())
+        <div class="card card-farma mb-4">
+            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Po sedmicama</div>
+            <div class="card-body">
+                @php $max = max($poSedmicama->max(), 1); @endphp
+                @foreach($poSedmicama as $sedmica => $broj)
+                    @php $pocetak = \Carbon\Carbon::parse($sedmica); @endphp
+                    <div class="d-flex align-items-center mb-1 small">
+                        <div style="width: 150px;" class="text-muted">{{ $pocetak->format('d.m.') }} – {{ $pocetak->copy()->addDays(6)->format('d.m.Y') }}</div>
+                        <div class="flex-fill">
+                            <div class="bg-success text-white px-2 rounded" style="width: {{ max(8, round($broj * 100 / $max)) }}%;">{{ $broj }}</div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
+    @if($kasne->isNotEmpty())
+        <div class="alert alert-warning">
+            <i class="bi bi-hourglass-bottom me-1"></i>
+            <strong>{{ $kasne->count() }}</strong> ovaca je prešlo očekivani datum, a janjenje nije evidentirano.
+            Provjerite ih (možda je janjenje samo neuneseno, ili ovca nije bila gravidna).
+        </div>
+    @endif
+
+    <div class="card card-farma">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ovca</th><th>Štala / Tor</th><th>Parenje</th><th>Gravidnost</th>
+                            <th>Očekivano</th><th class="text-end">Dana</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($lista as $r)
+                            <tr class="{{ $r->dana_do < 0 ? 'table-warning' : ($r->dana_do <= 7 ? 'table-success' : '') }}">
+                                <td>
+                                    <a href="{{ route('ovca.detalji', $r->ovca->cips) }}" class="fw-semibold text-success text-decoration-none">{{ $r->ovca->cips }}</a>
+                                    @if($r->ovca->interni_broj)<small class="text-muted">({{ $r->ovca->interni_broj }})</small>@endif
+                                </td>
+                                <td>{{ $r->ovca->stalaRel->naziv ?? '—' }}@if($r->ovca->torRel) / {{ $r->ovca->torRel->naziv }}@endif</td>
+                                <td>{{ $r->parenje->datum_parenja->format('d.m.Y') }}</td>
+                                <td>
+                                    @if($r->parenje->datum_potvrde)
+                                        <span class="badge bg-success">Potvrđena {{ $r->parenje->datum_potvrde->format('d.m.') }}</span>
+                                    @else
+                                        <span class="badge bg-secondary">Nepotvrđena</span>
+                                    @endif
+                                </td>
+                                <td class="fw-semibold">{{ $r->ocekivano->format('d.m.Y') }}</td>
+                                <td class="text-end fw-bold">
+                                    @if($r->dana_do < 0)
+                                        <span class="text-warning-emphasis">kasni {{ abs($r->dana_do) }}</span>
+                                    @elseif($r->dana_do === 0)
+                                        danas
+                                    @else
+                                        {{ $r->dana_do }}
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="text-center text-muted py-4">Nema očekivanih janjenja u ovom periodu.
+                                <div class="small">Janjenja se računaju iz evidencije parenja.</div></td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection

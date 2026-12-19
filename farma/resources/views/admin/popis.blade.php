@@ -184,7 +184,7 @@ document.querySelectorAll('.btn-chekiraj').forEach(btn => {
         const cips   = this.dataset.cips;
         const status = this.dataset.status
 
-        fetch(`/pomoziba/farma/farma/public/ovca/${cips}/chekiraj`, {
+        fetch(@json(url('/ovca')) + '/' + encodeURIComponent(cips) + '/chekiraj', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

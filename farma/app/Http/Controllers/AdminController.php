@@ -60,7 +60,11 @@ class AdminController extends Controller
             });
         }])->get();
 
-        $poStatusu = Status::withCount(['ovce as broj'])->get();
+        $poStatusu = Status::withCount(['ovce as broj' => function ($q) {
+            $q->where(function ($inner) {
+                $inner->where('uginuce', 0)->orWhereNull('uginuce');
+            });
+        }])->get();
 
         $rawSss = DB::table('ovca_new')
             ->join('stala', 'ovca_new.stala', '=', 'stala.id_stala')
@@ -250,6 +254,18 @@ class AdminController extends Controller
             $update['tor'] = null;
         }
 
+        // Masovno "uginuće": bilježi razlog i današnji datum (samo ako već nisu upisani);
+        // vraćanje u stado briše podatke o izlasku.
+        if ($field === 'uginuce') {
+            $cipsovi = $request->input('cips');
+            if ((int) $value === 1) {
+                Ovca::whereIn('cips', $cipsovi)->whereNull('razlog_izlaska')->update(['razlog_izlaska' => 'uginuce']);
+                Ovca::whereIn('cips', $cipsovi)->whereNull('datum_izlaska')->update(['datum_izlaska' => today()->toDateString()]);
+            } else {
+                $update += ['razlog_izlaska' => null, 'datum_izlaska' => null, 'napomena_izlaska' => null];
+            }
+        }
+
         Ovca::whereIn('cips', $request->input('cips'))->update($update);
 
         return response()->json(['success' => true, 'updated' => count($request->input('cips'))]);
@@ -392,9 +408,11 @@ class AdminController extends Controller
     {
         $lijekovi  = Lijek::orderBy('naziv')->get();
         $selLijek  = $request->input('lijek');
-        $selDana   = $request->input('dana', 30);
-
+        $lijek     = $selLijek ? $lijekovi->firstWhere('id_lijek', (int) $selLijek) : null;
+        // Ako interval nije unesen, koristi preporučeni interval lijeka (pa tek onda 30 dana)
+        $selDana   = (int) ($request->input('dana') ?: ($lijek->interval_dana ?? 30));
         $rezultati = collect();
+
         if ($selLijek) {
             // Svaka živa ovca + datum njene zadnje primjene tog lijeka
             $zadnje = LijekPrimjena::select('id_ovca', DB::raw('MAX(datum) as zadnji_datum'))
@@ -407,16 +425,24 @@ class AdminController extends Controller
                 ->where(function ($q) { $q->where('uginuce', 0)->orWhereNull('uginuce'); })
                 ->get();
 
-            $rezultati = $ziveOvce->map(function ($ovca) use ($zadnje, $selDana) {
+            $danas = today();
+
+            $rezultati = $ziveOvce->map(function ($ovca) use ($zadnje, $selDana, $danas) {
                 $zadnjiDatum = isset($zadnje[$ovca->cips]) ? $zadnje[$ovca->cips]->zadnji_datum : null;
-                $danaProslo  = $zadnjiDatum ? now()->diffInDays($zadnjiDatum) : null;
+                // Carbon 3: diffInDays je negativan ako je datum u prošlosti — računamo od zadnjeg tretmana do danas
+                $danaProslo  = $zadnjiDatum
+                    ? (int) \Carbon\Carbon::parse($zadnjiDatum)->startOfDay()->diffInDays($danas)
+                    : null;
                 return (object)[
                     'ovca'         => $ovca,
                     'zadnji_datum' => $zadnjiDatum,
                     'dana_proslo'  => $danaProslo,
                     'prekoraceno'  => $danaProslo === null || $danaProslo > $selDana,
                 ];
-            })->sortByDesc('prekoraceno')->sortBy('dana_proslo');
+            })
+            // Prvo one koje nikad nisu tretirane, pa najduže bez tretmana
+            ->sortByDesc(fn ($r) => $r->dana_proslo === null ? PHP_INT_MAX : $r->dana_proslo)
+            ->values();
         }
 
         return view('admin.vakcinacije', compact('lijekovi', 'selLijek', 'selDana', 'rezultati'));
@@ -462,6 +488,41 @@ class AdminController extends Controller
         Ovca::query()->update(['chekiraj' => 0]);
         return redirect()->route('admin.popis')
             ->with('success', 'Sve ovce su resetovane na status "nije provjerena".');
+    }
+
+    // Šifarnik lijekova (interval ponavljanja i karenca)
+    public function lijekovi()
+    {
+        $lijekovi = Lijek::withCount('primjene')->orderBy('naziv')->get();
+        return view('admin.lijekovi', compact('lijekovi'));
+    }
+
+    public function kreirajLijek(Request $request)
+    {
+        $podaci = $this->validirajLijek($request);
+        Lijek::create($podaci);
+        return redirect()->route('admin.lijekovi')->with('success', 'Lijek "' . $podaci['naziv'] . '" je dodan.');
+    }
+
+    public function azurirajLijek(Request $request, $id)
+    {
+        $lijek  = Lijek::findOrFail($id);
+        $podaci = $this->validirajLijek($request, $lijek->id_lijek);
+        $lijek->update($podaci);
+        return redirect()->route('admin.lijekovi')->with('success', 'Lijek "' . $lijek->naziv . '" je ažuriran.');
+    }
+
+    private function validirajLijek(Request $request, $ignorisiId = null): array
+    {
+        $podaci = $request->validate([
+            'naziv'                => 'required|string|max:255|unique:lijekovi,naziv' . ($ignorisiId ? ',' . $ignorisiId . ',id_lijek' : ''),
+            'opis'                 => 'nullable|string|max:255',
+            'interval_dana'        => 'nullable|integer|min:1|max:3650',
+            'karenca_meso_dana'    => 'nullable|integer|min:0|max:' . LijekPrimjena::MAX_KARENCA_DANA,
+            'karenca_mlijeko_dana' => 'nullable|integer|min:0|max:' . LijekPrimjena::MAX_KARENCA_DANA,
+        ]);
+        $podaci['opis'] = $podaci['opis'] ?? ''; // kolona je NOT NULL
+        return $podaci;
     }
 
     // Lista korisnika

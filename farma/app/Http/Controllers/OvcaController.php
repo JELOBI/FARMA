@@ -17,7 +17,10 @@ use App\Models\MjerenjeTeZine;
 use App\Models\Janjenje;
 use App\Models\Parenje;
 use App\Models\Premjestanje;
+use App\Services\OvcaPretraga;
+use App\Support\Rfid;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -30,24 +33,47 @@ class OvcaController extends Controller
         return view('ovca.pretraga');
     }
 
-    // Obrada pretrage po CIPS-u
-    public function pretrazi(Request $request)
+    // Obrada pretrage: CIPS, RFID (skener), interni/redni broj ili zadnje cifre CIPS-a
+    public function pretrazi(Request $request, OvcaPretraga $pretraga)
     {
         $request->validate([
             'cips' => 'required|string|max:255',
         ]);
 
-        $cips = trim($request->input('cips'));
-        $ovca = Ovca::with([
-            'spolRel', 'vrstaRel', 'grupaRel', 'statusRel',
-            'porijekloRel', 'klasifikacijaRel', 'stalaRel', 'torRel'
-        ])->find($cips);
+        return $this->rezultatPretrage($pretraga->pronadji($request->input('cips')));
+    }
 
-        if ($ovca) {
-            return redirect()->route('ovca.detalji', ['cips' => $cips]);
+    // GET varijanta (polje "Skeniraj" u navigaciji, skener bilo gdje na stranici)
+    public function skeniraj(Request $request, OvcaPretraga $pretraga)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if ($q === '') {
+            return redirect()->route('home');
         }
 
-        return redirect()->route('ovca.registruj.forma', ['cips' => $cips]);
+        return $this->rezultatPretrage($pretraga->pronadji($q));
+    }
+
+    private function rezultatPretrage(array $rez)
+    {
+        switch ($rez['tip']) {
+            case 'ovca':
+                return redirect()->route('ovca.detalji', ['cips' => $rez['ovca']->cips]);
+
+            case 'nepoznat_rfid':
+                return redirect()->route('rfid.povezi.forma', ['rfid' => $rez['rfid']]);
+
+            case 'vise':
+                return view('ovca.rezultati', ['unos' => $rez['unos'], 'ovce' => $rez['ovce']]);
+
+            default:
+                // Kratak broj (npr. zadnje 4 cifre) koji ne postoji → ne nudimo ga kao novi CIPS
+                if (preg_match('/^\d{1,5}$/', $rez['unos'])) {
+                    return view('ovca.rezultati', ['unos' => $rez['unos'], 'ovce' => collect()]);
+                }
+
+                return redirect()->route('ovca.registruj.forma', ['cips' => $rez['unos']]);
+        }
     }
 
     // Prikaz detalja ovce
@@ -101,10 +127,12 @@ class OvcaController extends Controller
         $stale  = Stala::orderBy('naziv')->get();
         $torovi = Tor::with('stala')->orderBy('naziv')->get();
 
+        $karence = $ovca->jeUStadu() ? $ovca->aktivneKarence() : collect();
+
         return view('ovca.detalji', compact(
             'ovca', 'lijekovi_primjena', 'lijekovi',
             'mjerenja', 'janjenja', 'parenja', 'premjestanja',
-            'potomci', 'stale', 'torovi'
+            'potomci', 'stale', 'torovi', 'karence'
         ));
     }
 
@@ -118,6 +146,8 @@ class OvcaController extends Controller
     // Snimanje nove ovce
     public function registrujSnimi(Request $request)
     {
+        $request->merge(['RFID' => Rfid::normalizuj($request->input('RFID'))]);
+
         $request->validate([
             'cips'             => 'required|string|max:255|unique:ovca_new,cips',
             'redni_broj'       => 'nullable|string|max:255',
@@ -137,7 +167,10 @@ class OvcaController extends Controller
             'klasifikacija'    => 'nullable|integer|exists:klasifikacija,id_klasifikacija',
             'stala'            => 'nullable|integer|exists:stala,id_stala',
             'tor'              => 'nullable|integer|exists:tor,id_tor',
-            'RFID'             => 'nullable|integer',
+            'RFID'             => ['nullable', 'regex:/^\d{10,16}$/', 'unique:ovca_new,RFID'],
+        ], [
+            'RFID.regex'  => 'RFID mora imati 10–16 cifara.',
+            'RFID.unique' => 'Ova RFID markica je već povezana sa drugom ovcom.',
         ]);
 
         Ovca::create($request->only([
@@ -147,13 +180,12 @@ class OvcaController extends Controller
             'stala', 'tor', 'RFID',
         ]));
 
-        // Ako je unesena majka, inkrementiraj joj broj_janjenja i postavi datum janjenja
+        // Ako je unesena majka: poveži janje sa njenim janjenjem.
+        // Blizanci (isti period) ne povećavaju broj janjenja dvaput.
         if ($request->filled('broj_majke')) {
             $majka = Ovca::find(trim($request->broj_majke));
             if ($majka) {
-                $majka->broj_janjenja  = ($majka->broj_janjenja ?? 0) + 1;
-                $majka->datumi_janjenja = $request->datum_rodjenja ?: now()->toDateString();
-                $majka->save();
+                Janjenje::evidentirajJanje($majka, $request->datum_rodjenja);
             }
         }
 
@@ -174,6 +206,8 @@ class OvcaController extends Controller
     {
         $ovca = Ovca::findOrFail($cips);
 
+        $request->merge(['RFID' => Rfid::normalizuj($request->input('RFID'))]);
+
         $request->validate([
             'redni_broj'       => 'nullable|string|max:255',
             'interni_broj'     => 'nullable|string|max:255',
@@ -192,7 +226,11 @@ class OvcaController extends Controller
             'klasifikacija'    => 'nullable|integer|exists:klasifikacija,id_klasifikacija',
             'stala'            => 'nullable|integer|exists:stala,id_stala',
             'tor'              => 'nullable|integer|exists:tor,id_tor',
-            'RFID'             => 'nullable|integer',
+            'RFID'             => ['nullable', 'regex:/^\d{10,16}$/',
+                                   Rule::unique('ovca_new', 'RFID')->ignore($ovca->cips, 'cips')],
+        ], [
+            'RFID.regex'  => 'RFID mora imati 10–16 cifara.',
+            'RFID.unique' => 'Ova RFID markica je već povezana sa drugom ovcom.',
         ]);
 
         $ovca->update($request->only([
@@ -230,14 +268,42 @@ class OvcaController extends Controller
             ->with('success', 'Lijek uspješno evidentiran.');
     }
 
-    // Proglašavanje ovce uginulom
-    public function proglasisUginulom(Request $request, $cips)
+    // Izlazak iz stada: uginuće, prodaja, klanje, ostalo (datum + razlog)
+    public function izlazakIzStada(Request $request, $cips)
     {
         $ovca = Ovca::findOrFail($cips);
-        $ovca->update(['uginuce' => 1]);
+
+        $request->validate([
+            'razlog_izlaska'   => ['required', Rule::in(array_keys(Ovca::RAZLOZI_IZLASKA))],
+            'datum_izlaska'    => 'required|date|before_or_equal:today',
+            'napomena_izlaska' => 'nullable|string|max:255',
+        ]);
+
+        $ovca->update([
+            'uginuce'          => 1,
+            'razlog_izlaska'   => $request->razlog_izlaska,
+            'datum_izlaska'    => $request->datum_izlaska,
+            'napomena_izlaska' => $request->napomena_izlaska,
+        ]);
 
         return redirect()->route('ovca.detalji', ['cips' => $cips])
-            ->with('warning', 'Ovca je proglašena uginulom.');
+            ->with('warning', 'Ovca je evidentirana kao izašla iz stada (' . $ovca->razlog_izlaska_naziv . ').');
+    }
+
+    // Poništavanje izlaska (greškom označena ovca)
+    public function vratiUStado($cips)
+    {
+        $ovca = Ovca::findOrFail($cips);
+
+        $ovca->update([
+            'uginuce'          => 0,
+            'razlog_izlaska'   => null,
+            'datum_izlaska'    => null,
+            'napomena_izlaska' => null,
+        ]);
+
+        return redirect()->route('ovca.detalji', ['cips' => $cips])
+            ->with('success', 'Ovca je vraćena u stado.');
     }
 
     // AJAX: postavljanje statusa chekiraj (0/1/2)
@@ -261,11 +327,12 @@ class OvcaController extends Controller
     {
         $q    = trim($request->input('q', ''));
         $spol = $request->input('spol'); // id_spol filter
+        $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
 
-        $query = Ovca::where(function ($qb) use ($q) {
-                $qb->where('cips', 'like', "%{$q}%")
-                   ->orWhere('redni_broj', 'like', "%{$q}%")
-                   ->orWhere('interni_broj', 'like', "%{$q}%");
+        $query = Ovca::where(function ($qb) use ($like) {
+                $qb->where('cips', 'like', "%{$like}%")
+                   ->orWhere('redni_broj', 'like', "%{$like}%")
+                   ->orWhere('interni_broj', 'like', "%{$like}%");
             })
             ->where(function ($qb) {
                 $qb->where('uginuce', 0)->orWhereNull('uginuce');
@@ -278,7 +345,9 @@ class OvcaController extends Controller
 
         $results = $query->get(['cips', 'redni_broj', 'interni_broj'])->map(fn($o) => [
             'cips'   => $o->cips,
-            'label'  => $o->cips . ($o->redni_broj ? ' — ' . $o->redni_broj : ''),
+            'label'  => $o->cips
+                . ($o->interni_broj ? ' — int. ' . $o->interni_broj : '')
+                . ($o->redni_broj ? ' — ' . $o->redni_broj : ''),
         ]);
 
         return response()->json($results);
@@ -326,13 +395,25 @@ class OvcaController extends Controller
             'broj_mrtvih'  => 'nullable|integer|min:0',
             'napomena'     => 'nullable|string|max:255',
         ]);
-        Janjenje::create([
-            'id_majka'     => $cips,
+        $podaci = [
             'datum'        => $request->datum,
             'broj_janjadi' => $request->broj_janjadi,
             'broj_mrtvih'  => $request->broj_mrtvih ?? 0,
             'napomena'     => $request->napomena,
-        ]);
+        ];
+
+        // Ako već postoji janjenje u tom periodu (npr. automatski kreirano pri
+        // registraciji janjeta), dopuni ga umjesto da se broji dvaput.
+        $postojece = Janjenje::zaMajkuOkoDatuma($cips, $request->datum);
+        if ($postojece) {
+            $postojece->update($podaci);
+
+            return redirect()->route('ovca.detalji', $cips)
+                ->with('success', 'Postojeće janjenje od ' . $postojece->datum->format('d.m.Y') . ' je ažurirano.');
+        }
+
+        Janjenje::create(['id_majka' => $cips] + $podaci);
+
         // Ažuriraj broj_janjenja i datum na ovci
         $ovca = Ovca::find($cips);
         $ovca->broj_janjenja  = ($ovca->broj_janjenja ?? 0) + 1;
@@ -453,21 +534,40 @@ class OvcaController extends Controller
     {
         $ovca = Ovca::findOrFail($cips);
 
+        $request->merge(['novi_cips' => trim((string) $request->input('novi_cips'))]);
+
         $request->validate([
             'novi_cips' => 'required|string|max:255|unique:ovca_new,cips',
         ]);
 
-        $noviCips = trim($request->novi_cips);
+        $noviCips = $request->novi_cips;
 
-        // Zbog foreign key-a: privremeno disable constraints, update, re-enable
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        DB::table('lijekovi_primjena')
-            ->where('id_ovca', $cips)
-            ->update(['id_ovca' => $noviCips]);
-        DB::table('ovca_new')
-            ->where('cips', $cips)
-            ->update(['cips' => $noviCips]);
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
+        // Sve tabele koje CIPS koriste kao vezu na ovcu — moraju se promijeniti zajedno,
+        // inače lijekovi, težine, janjenja, parenja i potomci "nestanu" sa kartona.
+        $veze = [
+            ['lijekovi_primjena', 'id_ovca'],
+            ['mjerenja_tezine',   'id_ovca'],
+            ['janjenja',          'id_majka'],
+            ['premjestanja',      'id_ovca'],
+            ['parenja',           'id_ovca'],
+            ['skeniranja',        'id_ovca'],
+            ['ovca_new',          'broj_majke'],
+            ['ovca_new',          'broj_oca'],
+        ];
+
+        DB::transaction(function () use ($cips, $noviCips, $veze) {
+            DB::statement('SET FOREIGN_KEY_CHECKS=0');
+            try {
+                foreach ($veze as [$tabela, $kolona]) {
+                    if (Schema::hasTable($tabela)) {
+                        DB::table($tabela)->where($kolona, $cips)->update([$kolona => $noviCips]);
+                    }
+                }
+                DB::table('ovca_new')->where('cips', $cips)->update(['cips' => $noviCips]);
+            } finally {
+                DB::statement('SET FOREIGN_KEY_CHECKS=1');
+            }
+        });
 
         return redirect()->route('ovca.detalji', ['cips' => $noviCips])
             ->with('success', "CIPS uspješno promijenjen iz {$cips} u {$noviCips}.");

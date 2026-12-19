@@ -84,16 +84,22 @@
             <td>Status:</td>
             <td>
                 @if($ovca->uginuce)
-                    <span class="badge-danger">Uginula / Izlučena</span>
+                    <span class="badge-danger">{{ $ovca->razlog_izlaska_naziv }}</span>
                 @else
                     <span class="badge-success">Aktivna</span>
                 @endif
             </td>
         </tr>
-        @if($ovca->uginuce)
+        @if($ovca->uginuce && $ovca->datum_izlaska)
         <tr>
-            <td>Datum uginuća:</td>
-            <td>{{ \Carbon\Carbon::parse($ovca->uginuce)->format('d.m.Y') }}</td>
+            <td>Datum izlaska:</td>
+            <td>{{ $ovca->datum_izlaska->format('d.m.Y') }}@if($ovca->napomena_izlaska) — {{ $ovca->napomena_izlaska }}@endif</td>
+        </tr>
+        @endif
+        @if($ovca->RFID)
+        <tr>
+            <td>RFID:</td>
+            <td>{{ $ovca->rfid_formatiran }}</td>
         </tr>
         @endif
     </table>

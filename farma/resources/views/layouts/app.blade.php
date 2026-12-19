@@ -31,6 +31,7 @@
         }
         .navbar-farma .nav-link {
             color: rgba(255,255,255,0.85) !important;
+            white-space: nowrap;
         }
         .navbar-farma .nav-link:hover,
         .navbar-farma .nav-link.active {
@@ -93,12 +94,27 @@
         .card-header a.text-decoration-none.text-dark {
             color: white !important;
         }
+        .nav-skener .form-control {
+            min-width: 170px;
+            border-radius: 20px 0 0 20px;
+        }
+        .nav-skener .btn {
+            border-radius: 0 20px 20px 0;
+        }
+        @media print {
+            .navbar, footer, .no-print, .alert .btn-close { display: none !important; }
+            body { background: #fff; }
+            .card-farma { box-shadow: none; border: 1px solid #ccc; }
+            .card-farma .card-header { color: #000; background: #eee !important; }
+            a { color: #000 !important; text-decoration: none !important; }
+            .table { font-size: 11px; }
+        }
     </style>
     @stack('styles')
 </head>
 <body>
 
-<nav class="navbar navbar-expand-lg navbar-farma">
+<nav class="navbar navbar-expand-xl navbar-farma">
     <div class="container">
         <a class="navbar-brand" href="{{ route('home') }}">
             <i class="bi bi-house-heart-fill me-2"></i>FARMA
@@ -110,9 +126,15 @@
             <ul class="navbar-nav me-auto">
                 @auth
                 <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('admin.ovce') ? 'active fw-bold' : '' }}"
-                       href="{{ route('admin.ovce') }}">
+                    <a class="nav-link {{ request()->routeIs('home', 'admin.ovce') ? 'active fw-bold' : '' }}"
+                       href="{{ auth()->user()->isAdmin() ? route('admin.ovce') : route('home') }}">
                         <i class="bi bi-search me-1"></i>Pretraga
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('skeniranje.*') ? 'active fw-bold' : '' }}"
+                       href="{{ route('skeniranje.index') }}">
+                        <i class="bi bi-upc-scan me-1"></i>Režim štale
                     </a>
                 </li>
                 <li class="nav-item">
@@ -121,24 +143,32 @@
                         <i class="bi bi-plus-circle me-1"></i>Registruj janje
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('rfid.*') ? 'active fw-bold' : '' }}"
+                       href="{{ route('rfid.uparivanje') }}">
+                        <i class="bi bi-broadcast me-1"></i>RFID
+                    </a>
+                </li>
                 @if(auth()->user()->isFarmer())
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('izvjestaji.*') ? 'active fw-bold' : '' }}"
+                       href="{{ route('izvjestaji.index') }}">
+                        <i class="bi bi-file-earmark-bar-graph me-1"></i>Izvještaji
+                    </a>
+                </li>
+                @endif
+                @if(auth()->user()->isAdmin())
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle {{ request()->routeIs('admin.*') ? 'active fw-bold' : '' }}"
+                    <a class="nav-link dropdown-toggle {{ request()->routeIs('admin.*') && !request()->routeIs('admin.ovce') ? 'active fw-bold' : '' }}"
                        href="#" role="button" data-bs-toggle="dropdown">
                         <i class="bi bi-shield-lock me-1"></i>Administrator
                     </a>
                     <ul class="dropdown-menu">
-                        @if(auth()->user()->isAdmin())
                         <li>
                             <a class="dropdown-item" href="{{ route('admin.dashboard') }}">
                                 <i class="bi bi-bar-chart-line me-2"></i>Dashboard
                             </a>
                         </li>
-<!--                         <li>
-                            <a class="dropdown-item" href="{{ route('admin.ovce') }}">
-                                <i class="bi bi-list-ul me-2"></i>Sve ovce
-                            </a>
-                        </li> -->
                         <li>
                             <a class="dropdown-item" href="{{ route('admin.vakcinacije') }}">
                                 <i class="bi bi-capsule me-2"></i>Vakcinacijski kalendar
@@ -149,9 +179,15 @@
                                 <i class="bi bi-gender-female me-2"></i>Parenja i gravidnost
                             </a>
                         </li>
-                         <li>
+                        <li>
                             <a class="dropdown-item" href="{{ route('admin.popis') }}">
                                 <i class="bi bi-clipboard-check me-2"></i>Popis ovaca
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item" href="{{ route('admin.lijekovi') }}">
+                                <i class="bi bi-prescription2 me-2"></i>Lijekovi i karenca
                             </a>
                         </li>
                         <li>
@@ -159,14 +195,22 @@
                                 <i class="bi bi-people me-2"></i>Korisnici
                             </a>
                         </li>
-                        @endif
                     </ul>
                 </li>
                 @endif
                 @endauth
             </ul>
+            @auth
+            @unless(request()->routeIs('skeniranje.*', 'rfid.uparivanje'))
+            <form class="nav-skener d-flex my-2 my-xl-0 me-xl-3" method="GET" action="{{ route('ovca.skeniraj') }}" role="search">
+                <input class="form-control form-control-sm" type="search" name="q" autocomplete="off"
+                       placeholder="Skeniraj / traži ovcu…" aria-label="Skeniraj ili traži ovcu">
+                <button class="btn btn-sm btn-warning" type="submit" title="Traži"><i class="bi bi-upc-scan"></i></button>
+            </form>
+            @endunless
+            @endauth
             <div class="d-flex align-items-center gap-3">
-                <span class="navbar-text text-white-50 d-none d-md-inline">
+                <span class="navbar-text text-white-50 d-none d-xxl-inline">
                     <i class="bi bi-calendar3 me-1"></i>{{ now()->format('d.m.Y') }}
                 </span>
                 @auth
@@ -228,6 +272,51 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+@auth
+@unless(request()->routeIs('skeniranje.*', 'rfid.*'))
+<script>
+/**
+ * RFID čitač u Bluetooth HID načinu "kuca" broj kao tastatura.
+ * Ako nijedno polje nije u fokusu, uhvati brzo otkucan dugi broj i otvori ovcu.
+ */
+(function () {
+    const URL_SKENIRAJ = @json(route('ovca.skeniraj'));
+    let buf = '', zadnji = 0, tajmer = null;
+
+    function zavrsi() {
+        const cifre = buf.replace(/\D/g, '');
+        buf = '';
+        if (cifre.length >= 10 && cifre.length <= 16) {
+            window.location.href = URL_SKENIRAJ + '?q=' + encodeURIComponent(cifre);
+            return true;
+        }
+        return false;
+    }
+
+    document.addEventListener('keydown', function (e) {
+        const t = e.target;
+        if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        const sada = Date.now();
+        if (sada - zadnji > 150) buf = '';   // čitač kuca vrlo brzo; spor unos = čovjek
+        zadnji = sada;
+        clearTimeout(tajmer);
+
+        if (e.key === 'Enter' || e.key === 'Tab') {
+            if (zavrsi()) e.preventDefault();
+            return;
+        }
+        if (e.key.length === 1) {
+            buf += e.key;
+            // Neki čitači ne šalju Enter na kraju
+            tajmer = setTimeout(zavrsi, 400);
+        }
+    });
+})();
+</script>
+@endunless
+@endauth
 @stack('scripts')
 </body>
 </html>

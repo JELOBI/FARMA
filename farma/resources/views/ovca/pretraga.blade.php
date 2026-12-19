@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Pretraga ovce po CIPS-u')
+@section('title', 'Pretraga ovce')
 
 @section('content')
 
@@ -8,7 +8,7 @@
     <div class="container">
         <i class="bi bi-search" style="font-size: 3rem; opacity: 0.8;"></i>
         <h1 class="mt-2 mb-1">Pretraga ovce</h1>
-        <p class="lead mb-4 opacity-75">Unesite CIPS broj ovce da biste pronašli ili registrovali novu ovcu</p>
+        <p class="lead mb-4 opacity-75">Skenirajte RFID markicu, unesite CIPS, interni broj ili samo zadnje cifre CIPS-a</p>
 
         <div class="search-box">
             <form method="POST" action="{{ route('ovca.pretrazi') }}">
@@ -18,7 +18,7 @@
                         type="text"
                         name="cips"
                         class="form-control @error('cips') is-invalid @enderror"
-                        placeholder="Unesite CIPS broj..."
+                        placeholder="RFID, CIPS ili zadnje cifre..."
                         value="{{ old('cips') }}"
                         autofocus
                         autocomplete="off"
@@ -44,22 +44,26 @@
                 <div class="col-md-4">
                     <div class="card card-farma p-3">
                         <i class="bi bi-search text-success" style="font-size: 2rem;"></i>
-                        <h6 class="mt-2 mb-1">Pretražite ovcu</h6>
-                        <small class="text-muted">Unesite CIPS broj i pronađite ovcu u sistemu</small>
+                        <h6 class="mt-2 mb-1">Skenirajte ili pretražite</h6>
+                        <small class="text-muted">RFID čitač, CIPS, interni broj ili zadnje 4 cifre CIPS-a</small>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card card-farma p-3">
-                        <i class="bi bi-clipboard2-pulse text-primary" style="font-size: 2rem;"></i>
-                        <h6 class="mt-2 mb-1">Evidentirajte lijekove</h6>
-                        <small class="text-muted">Vodite evidenciju primjene lijekova za svaku ovcu</small>
+                        <a href="{{ route('skeniranje.index') }}" class="stretched-link"></a>
+                        <i class="bi bi-upc-scan text-primary" style="font-size: 2rem;"></i>
+                        <h6 class="mt-2 mb-1">Režim štale</h6>
+                        <small class="text-muted">Popis, lijekovi, premještanje i vaganje skeniranjem ovce za ovcom</small>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="card card-farma p-3">
-                        <i class="bi bi-bar-chart-line text-warning" style="font-size: 2rem;"></i>
-                        <h6 class="mt-2 mb-1">Admin pregled</h6>
-                        <small class="text-muted">Pregledajte statistike i upravljajte cijelim stadom</small>
+                        @if(auth()->user()->isFarmer())
+                        <a href="{{ route('izvjestaji.index') }}" class="stretched-link"></a>
+                        @endif
+                        <i class="bi bi-file-earmark-bar-graph text-warning" style="font-size: 2rem;"></i>
+                        <h6 class="mt-2 mb-1">Izvještaji</h6>
+                        <small class="text-muted">Stanje stada, janjenja, karenca, registar za veterinara</small>
                     </div>
                 </div>
             </div>

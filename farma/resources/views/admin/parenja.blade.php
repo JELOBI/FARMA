@@ -199,7 +199,7 @@
                                     {{ $par->id_ovca }}
                                 </a>
                                 @if($par->ovca?->uginuce)
-                                    <span class="badge badge-uginula ms-1">Uginula</span>
+                                    <span class="badge badge-uginula ms-1">{{ $par->ovca->razlog_izlaska_naziv }}</span>
                                 @endif
                             </td>
                             <td class="small text-muted">

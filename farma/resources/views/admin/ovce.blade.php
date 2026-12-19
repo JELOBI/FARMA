@@ -263,7 +263,7 @@
                             </td>
                             <td>
                                 @if($ovca->uginuce)
-                                    <span class="badge badge-uginula"><i class="bi bi-x-circle me-1"></i>Uginula</span>
+                                    <span class="badge badge-uginula"><i class="bi bi-x-circle me-1"></i>{{ $ovca->razlog_izlaska_naziv }}</span>
                                 @else
                                     <span class="badge badge-ziva"><i class="bi bi-check-circle me-1"></i>Živa</span>
                                 @endif

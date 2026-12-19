@@ -6,6 +6,9 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FarmEntryFormController;
 use App\Http\Controllers\TelegramWebhookController;
+use App\Http\Controllers\RfidController;
+use App\Http\Controllers\SkeniranjeController;
+use App\Http\Controllers\IzvjestajController;
 
 // ── Telegram Webhook (bez CSRF-a — autentikacija se vrši secret tokenom u headeru) ──
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
@@ -13,19 +16,35 @@ Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
 
 // ── Autentikacija ──────────────────────────────────────────────────────────
 Route::get('/login',  [AuthController::class, 'loginForma'])->name('login');
-Route::post('/login', [AuthController::class, 'loginSnimi'])->name('login.snimi');
+Route::post('/login', [AuthController::class, 'loginSnimi'])
+    ->middleware('throttle:10,1') // max 10 pokušaja u minuti po IP adresi
+    ->name('login.snimi');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // ── Web unos farme ────────────────────────────────────────────────────────
 Route::get('/unos-farme', [FarmEntryFormController::class, 'create'])->name('farm.entry.form');
 Route::post('/unos-farme', [FarmEntryFormController::class, 'store'])->name('farm.entry.store');
 
-// ── AJAX (bez auth — potrebno za autocomplete na formama) ──────────────────
-Route::get('/api/ovce/autocomplete',    [OvcaController::class, 'autocomplete'])->name('ovca.autocomplete');
-Route::get('/api/ovce/privremeni-cips', [OvcaController::class, 'generirajPrivremeniCips'])->name('ovca.privremeni.cips');
-
 // ── Zaštićene rute (worker+) ───────────────────────────────────────────────
 Route::middleware(['role:worker'])->group(function () {
+
+    // AJAX za autocomplete na formama (samo prijavljeni korisnici)
+    Route::get('/api/ovce/autocomplete',    [OvcaController::class, 'autocomplete'])->name('ovca.autocomplete');
+    Route::get('/api/ovce/privremeni-cips', [OvcaController::class, 'generirajPrivremeniCips'])->name('ovca.privremeni.cips');
+    Route::get('/api/ovce/kandidati',       [RfidController::class, 'kandidati'])->name('ovca.kandidati');
+
+    // Skeniranje / brza pretraga (RFID, CIPS, zadnje cifre, interni broj)
+    Route::get('/skeniraj', [OvcaController::class, 'skeniraj'])->name('ovca.skeniraj');
+
+    // RFID markice: povezivanje sa ovcama
+    Route::get('/rfid/povezi',     [RfidController::class, 'poveziForma'])->name('rfid.povezi.forma');
+    Route::post('/rfid/povezi',    [RfidController::class, 'povezi'])->name('rfid.povezi');
+    Route::get('/rfid/uparivanje', [RfidController::class, 'uparivanje'])->name('rfid.uparivanje');
+
+    // Režim štale (skeniranje jedne ovce za drugom)
+    Route::get('/skeniranje',               [SkeniranjeController::class, 'index'])->name('skeniranje.index');
+    Route::post('/skeniranje/obradi',       [SkeniranjeController::class, 'obradi'])->name('skeniranje.obradi');
+    Route::post('/skeniranje/{id}/ponisti', [SkeniranjeController::class, 'ponisti'])->whereNumber('id')->name('skeniranje.ponisti');
 
     // Početna - pretraga po CIPS-u
     Route::get('/', [OvcaController::class, 'index'])->name('home');
@@ -53,8 +72,28 @@ Route::middleware(['role:farmer'])->group(function () {
     Route::get('/ovca/{cips}/izmijeni',  [OvcaController::class, 'izmijeniForma'])->name('ovca.izmijeni.forma');
     Route::put('/ovca/{cips}/izmijeni',  [OvcaController::class, 'izmijeniSnimi'])->name('ovca.izmijeni.snimi');
 
-    // Proglašavanje uginulom
-    Route::post('/ovca/{cips}/uginula', [OvcaController::class, 'proglasisUginulom'])->name('ovca.uginula');
+    // Izlazak iz stada (uginuće, prodaja, klanje...) i poništavanje
+    Route::post('/ovca/{cips}/izlazak',       [OvcaController::class, 'izlazakIzStada'])->name('ovca.izlazak');
+    Route::post('/ovca/{cips}/vrati-u-stado', [OvcaController::class, 'vratiUStado'])->name('ovca.vrati');
+
+    // Uklanjanje RFID markice sa ovce
+    Route::post('/ovca/{cips}/rfid/ukloni', [RfidController::class, 'ukloni'])->name('ovca.rfid.ukloni');
+
+    // Popis u režimu štale
+    Route::get('/skeniranje/preostale',     [SkeniranjeController::class, 'preostale'])->name('skeniranje.preostale');
+    Route::post('/skeniranje/popis-reset',  [SkeniranjeController::class, 'popisReset'])->name('skeniranje.popis.reset');
+
+    // Izvještaji
+    Route::prefix('izvjestaji')->name('izvjestaji.')->group(function () {
+        Route::get('/',          [IzvjestajController::class, 'index'])->name('index');
+        Route::get('/stanje',    [IzvjestajController::class, 'stanje'])->name('stanje');
+        Route::get('/janjenja',  [IzvjestajController::class, 'janjenja'])->name('janjenja');
+        Route::get('/ocekivana', [IzvjestajController::class, 'ocekivana'])->name('ocekivana');
+        Route::get('/tretmani',  [IzvjestajController::class, 'tretmani'])->name('tretmani');
+        Route::get('/izlasci',   [IzvjestajController::class, 'izlasci'])->name('izlasci');
+        Route::get('/registar',  [IzvjestajController::class, 'registar'])->name('registar');
+        Route::get('/prirast',   [IzvjestajController::class, 'prirast'])->name('prirast');
+    });
 
     // Promjena CIPS-a
     Route::get('/ovca/{cips}/promijeni-cips',  [OvcaController::class, 'promijeniCipsForma'])->name('ovca.promijeni.cips.forma');
@@ -92,5 +131,8 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     Route::get('/korisnici',   [AdminController::class, 'korisnici'])->name('korisnici');
     Route::post('/korisnici',  [AdminController::class, 'kreirajKorisnika'])->name('korisnici.kreiraj');
     Route::put('/korisnici/{id}', [AdminController::class, 'azurirajKorisnika'])->name('korisnici.azuriraj');
+    Route::get('/lijekovi',       [AdminController::class, 'lijekovi'])->name('lijekovi');
+    Route::post('/lijekovi',      [AdminController::class, 'kreirajLijek'])->name('lijekovi.kreiraj');
+    Route::put('/lijekovi/{id}',  [AdminController::class, 'azurirajLijek'])->name('lijekovi.azuriraj');
 });
 
