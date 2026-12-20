@@ -21,7 +21,7 @@ Ako više ovaca ima iste zadnje cifre, aplikacija ponudi listu za izbor.
 
 ### Kamera telefona: barkod ili broj sa žute markice
 
-Gdje god postoji dugme 📷 (početna pretraga, meni, režim štale, povezivanje RFID-a):
+Gdje god postoji dugme 📷 (pretraga, meni, ekran Štala, režim štale, povezivanje RFID-a):
 1. pritisnite 📷 — prvi put telefon pita dozvolu za kameru → **Dozvoli**,
 2. držite telefon 10–20 cm od markice, tako da barkod bude unutar žutog okvira,
 3. kad se čuje "bip" i okvir pozeleni, ovca je pronađena.
@@ -52,7 +52,7 @@ Broj na RFID markici **nije isti** kao CIPS, pa se svaka markica jednom poveže 
 Gore desno se vidi koliko ovaca već ima markicu. Ako se u radu skenira markica koja još nije
 povezana, aplikacija odmah ponudi povezivanje.
 
-## 4. Režim štale (meni → Režim štale)
+## 4. Režim štale (meni → Više → Režim štale)
 
 Izaberite šta radite, podesite (lijek, štala, datum…), dodirnite **Počni skeniranje** i
 skenirajte ovce jednu za drugom:
@@ -72,12 +72,13 @@ skenirajte ovce jednu za drugom:
 
 ## 5. Izlazak iz stada
 
-Na kartonu ovce, meni **⋮** → **Izlazak iz stada**: razlog (uginuće, prodaja, klanje, ostalo),
+Uginuće radnik najlakše upisuje na ekranu **Štala → Uginuće** (vidi UPUTSTVO-STALA-JANJAD.md).
+Farmer na kartonu ovce, meni **⋮** → **Izlazak iz stada**: razlog (uginuće, prodaja, klanje, ostalo),
 datum i napomena. Greška se ispravlja sa **⋮ → Vrati u stado**.
 
 ## 6. Lijekovi i karenca (administrator)
 
-**Administrator → Lijekovi i karenca**: za svaki lijek unesite karencu za meso i mlijeko
+**Više → Lijekovi i karenca**: za svaki lijek unesite karencu za meso i mlijeko
 (piše na uputstvu lijeka). Nakon toga aplikacija upozorava na kartonu ovce, u režimu štale,
 pri izlasku iz stada i u izvještaju "Tretmani i karenca".
 

@@ -37,8 +37,25 @@ class Ovca extends Model
         'datum_izlaska',
         'razlog_izlaska',
         'napomena_izlaska',
+        'uzrok_uginuca',
+        'izlazak_unio_id',
+        'izlazak_uneseno_at',
+        'unio_id',
         'updated_at',
     ];
+
+    /** Uzroci uginuća koje radnik bira jednim dodirom (vrijednost u bazi => naziv). */
+    public const UZROCI_UGINUCA = [
+        'proliv'      => 'Proliv',
+        'upala_pluca' => 'Upala pluća',
+        'zgnjeceno'   => 'Zgnječeno',
+        'slabo'       => 'Slabo / nije sisalo',
+        'nepoznato'   => 'Nepoznato',
+        'drugo'       => 'Drugo',
+    ];
+
+    /** Privremeni broj janjeta dok ne dobije pravi CIPS (JANJE-20261220-001). */
+    public const PRIVREMENI_PREFIKS = 'JANJE-';
 
     /** Razlozi izlaska iz stada (vrijednost u bazi => naziv za prikaz). */
     public const RAZLOZI_IZLASKA = [
@@ -55,6 +72,8 @@ class Ovca extends Model
         'updated_at'      => 'datetime',
         'datum_izlaska'   => 'date',
         'RFID'            => 'string',
+        'created_at'      => 'datetime',
+        'izlazak_uneseno_at' => 'datetime',
     ];
 
     protected static function boot()
@@ -106,6 +125,16 @@ class Ovca extends Model
         return $this->belongsTo(Tor::class, 'tor', 'id_tor');
     }
 
+    public function unio()
+    {
+        return $this->belongsTo(User::class, 'unio_id');
+    }
+
+    public function izlazakUnio()
+    {
+        return $this->belongsTo(User::class, 'izlazak_unio_id');
+    }
+
     public function lijekovi()
     {
         return $this->hasMany(LijekPrimjena::class, 'id_ovca', 'cips');
@@ -144,6 +173,66 @@ class Ovca extends Model
     public function jeUStadu(): bool
     {
         return !$this->uginuce;
+    }
+
+    /** Janjad koja još čekaju pravi CIPS (imaju privremeni broj JANJE-…). */
+    public function scopeSaPrivremenimBrojem($query)
+    {
+        return $query->where('ovca_new.cips', 'like', self::PRIVREMENI_PREFIKS . '%');
+    }
+
+    public function imaPrivremeniBroj(): bool
+    {
+        return str_starts_with((string) $this->cips, self::PRIVREMENI_PREFIKS);
+    }
+
+    public function getUzrokUginucaNazivAttribute(): ?string
+    {
+        return self::UZROCI_UGINUCA[$this->uzrok_uginuca] ?? null;
+    }
+
+    /** Janje = privremeni broj ili mlađe od N mjeseci (na dan izlaska, ako je izašla). */
+    public function jeJanje(): bool
+    {
+        if ($this->imaPrivremeniBroj()) {
+            return true;
+        }
+        if (!$this->datum_rodjenja) {
+            return false;
+        }
+
+        return $this->datum_rodjenja->diffInMonths($this->datum_izlaska ?? today())
+            < (int) config('farma.kategorija_janje_do_mjeseci', 6);
+    }
+
+    /** Starost (na dan izlaska, ako je izašla): "3 dana", "8 mj.", "4 god.". */
+    public function starostTekst(): string
+    {
+        if (!$this->datum_rodjenja) {
+            return '';
+        }
+
+        $do   = $this->datum_izlaska ?? today();
+        $dana = (int) $this->datum_rodjenja->diffInDays($do);
+
+        if ($dana < 60) {
+            return $dana . ' ' . ($dana === 1 ? 'dan' : 'dana');
+        }
+        if (($mj = (int) $this->datum_rodjenja->diffInMonths($do)) < 24) {
+            return $mj . ' mj.';
+        }
+
+        return (int) $this->datum_rodjenja->diffInYears($do) . ' god.';
+    }
+
+    /** Kratak naziv za radnika: "Janje 14 CRVENA" ili broj ovce. */
+    public function getKratakNazivAttribute(): string
+    {
+        if ($this->imaPrivremeniBroj()) {
+            return 'Janje ' . ($this->interni_broj ?: $this->cips);
+        }
+
+        return $this->cips . ($this->interni_broj ? ' (' . $this->interni_broj . ')' : '');
     }
 
     /** Naziv razloga izlaska za prikaz ("Uginuće", "Prodaja"...). */

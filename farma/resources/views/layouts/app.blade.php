@@ -128,79 +128,75 @@
         <div class="collapse navbar-collapse" id="navbarFarma">
             <ul class="navbar-nav me-auto">
                 @auth
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('home', 'admin.ovce') ? 'active fw-bold' : '' }}"
-                       href="{{ auth()->user()->isAdmin() ? route('admin.ovce') : route('home') }}">
-                        <i class="bi bi-search me-1"></i>Pretraga
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('skeniranje.*') ? 'active fw-bold' : '' }}"
-                       href="{{ route('skeniranje.index') }}">
-                        <i class="bi bi-upc-scan me-1"></i>Režim štale
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('ovca.janje.forma') ? 'active fw-bold' : '' }}"
-                       href="{{ route('ovca.janje.forma') }}">
-                        <i class="bi bi-plus-circle me-1"></i>Registruj janje
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('rfid.*') ? 'active fw-bold' : '' }}"
-                       href="{{ route('rfid.uparivanje') }}">
-                        <i class="bi bi-broadcast me-1"></i>RFID
-                    </a>
-                </li>
-                @if(auth()->user()->isFarmer())
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('izvjestaji.*') ? 'active fw-bold' : '' }}"
-                       href="{{ route('izvjestaji.index') }}">
-                        <i class="bi bi-file-earmark-bar-graph me-1"></i>Izvještaji
-                    </a>
-                </li>
+                @php
+                    $u = auth()->user();
+                    $aktivan = fn (...$rute) => request()->routeIs(...$rute) ? 'active fw-bold' : '';
+                @endphp
+                @if($u->isFarmer())
+                    <li class="nav-item">
+                        <a class="nav-link {{ $aktivan('pregled.index') }}" href="{{ route('pregled.index') }}">
+                            <i class="bi bi-speedometer2 me-1"></i>Pregled
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ $aktivan('pregled.janjad') }}" href="{{ route('pregled.janjad') }}">
+                            <i class="bi bi-plus-circle me-1"></i>Janjad
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ $aktivan('pregled.uginuca') }}" href="{{ route('pregled.uginuca') }}">
+                            <i class="bi bi-dash-circle me-1"></i>Uginuća
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ $aktivan('admin.ovce', 'ovca.pretraga', 'ovca.detalji') }}"
+                           href="{{ $u->isAdmin() ? route('admin.ovce') : route('ovca.pretraga') }}">
+                            <i class="bi bi-list-ul me-1"></i>Ovce
+                        </a>
+                    </li>
                 @endif
-                @if(auth()->user()->isAdmin())
+                <li class="nav-item">
+                    <a class="nav-link {{ $aktivan('stala.*') }}" href="{{ route('stala.index') }}">
+                        <i class="bi bi-house-door me-1"></i>Štala
+                    </a>
+                </li>
+                @if($u->isFarmer())
+                    <li class="nav-item">
+                        <a class="nav-link {{ $aktivan('izvjestaji.*') }}" href="{{ route('izvjestaji.index') }}">
+                            <i class="bi bi-file-earmark-bar-graph me-1"></i>Izvještaji
+                        </a>
+                    </li>
+                @else
+                    <li class="nav-item">
+                        <a class="nav-link {{ $aktivan('ovca.pretraga', 'ovca.detalji') }}" href="{{ route('ovca.pretraga') }}">
+                            <i class="bi bi-search me-1"></i>Pretraga
+                        </a>
+                    </li>
+                @endif
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle {{ request()->routeIs('admin.*') && !request()->routeIs('admin.ovce') ? 'active fw-bold' : '' }}"
-                       href="#" role="button" data-bs-toggle="dropdown">
-                        <i class="bi bi-shield-lock me-1"></i>Administrator
+                    <a class="nav-link dropdown-toggle {{ $aktivan('skeniranje.*', 'rfid.*', 'ovca.janje.forma', 'admin.*') && !request()->routeIs('admin.ovce') ? 'active fw-bold' : '' }}"
+                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-three-dots me-1"></i>Više
                     </a>
                     <ul class="dropdown-menu">
-                        <li>
-                            <a class="dropdown-item" href="{{ route('admin.dashboard') }}">
-                                <i class="bi bi-bar-chart-line me-2"></i>Dashboard
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="{{ route('admin.vakcinacije') }}">
-                                <i class="bi bi-capsule me-2"></i>Vakcinacijski kalendar
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="{{ route('admin.parenja') }}">
-                                <i class="bi bi-gender-female me-2"></i>Parenja i gravidnost
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="{{ route('admin.popis') }}">
-                                <i class="bi bi-clipboard-check me-2"></i>Popis ovaca
-                            </a>
-                        </li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <a class="dropdown-item" href="{{ route('admin.lijekovi') }}">
-                                <i class="bi bi-prescription2 me-2"></i>Lijekovi i karenca
-                            </a>
-                        </li>
-                        <li>
-                            <a class="dropdown-item" href="{{ route('admin.korisnici') }}">
-                                <i class="bi bi-people me-2"></i>Korisnici
-                            </a>
-                        </li>
+                        <li><a class="dropdown-item" href="{{ route('skeniranje.index') }}"><i class="bi bi-upc-scan me-2"></i>Režim štale (popis, lijek, težina)</a></li>
+                        <li><a class="dropdown-item" href="{{ route('rfid.uparivanje') }}"><i class="bi bi-broadcast me-2"></i>RFID markice</a></li>
+                        <li><a class="dropdown-item" href="{{ route('ovca.janje.forma') }}"><i class="bi bi-journal-plus me-2"></i>Registruj janje (puna forma)</a></li>
+                        @if($u->isFarmer())
+                            <li><a class="dropdown-item" href="{{ route('ovca.pretraga') }}"><i class="bi bi-search me-2"></i>Pretraga ovce</a></li>
+                        @endif
+                        @if($u->isAdmin())
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">Administrator</h6></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.dashboard') }}"><i class="bi bi-bar-chart-line me-2"></i>Dashboard</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.parenja') }}"><i class="bi bi-gender-female me-2"></i>Parenja i gravidnost</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.vakcinacije') }}"><i class="bi bi-capsule me-2"></i>Vakcinacijski kalendar</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.popis') }}"><i class="bi bi-clipboard-check me-2"></i>Popis ovaca</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.lijekovi') }}"><i class="bi bi-prescription2 me-2"></i>Lijekovi i karenca</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.korisnici') }}"><i class="bi bi-people me-2"></i>Korisnici</a></li>
+                        @endif
                     </ul>
                 </li>
-                @endif
                 @endauth
             </ul>
             @auth

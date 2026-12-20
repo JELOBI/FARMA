@@ -66,17 +66,19 @@ class AdminController extends Controller
             });
         }])->get();
 
+        // LEFT JOIN: ovce bez štale/tora/spola/statusa se i dalje broje (kao "Bez …"),
+        // inače kombinirani pregled prikazuje samo ovce koje imaju sva polja popunjena.
         $rawSss = DB::table('ovca_new')
-            ->join('stala', 'ovca_new.stala', '=', 'stala.id_stala')
-            ->join('spol', 'ovca_new.spol', '=', 'spol.id_spol')
-            ->join('status', 'ovca_new.status', '=', 'status.id_status')
+            ->leftJoin('stala', 'ovca_new.stala', '=', 'stala.id_stala')
+            ->leftJoin('spol', 'ovca_new.spol', '=', 'spol.id_spol')
+            ->leftJoin('status', 'ovca_new.status', '=', 'status.id_status')
             ->select(
                 'stala.id_stala',
-                'stala.naziv as stala_naziv',
+                DB::raw("COALESCE(stala.naziv, 'Bez štale') as stala_naziv"),
                 'spol.id_spol',
-                'spol.naziv as spol_naziv',
+                DB::raw("COALESCE(spol.naziv, 'Bez spola') as spol_naziv"),
                 'status.id_status',
-                'status.naziv as status_naziv',
+                DB::raw("COALESCE(status.naziv, 'Bez statusa') as status_naziv"),
                 DB::raw('COUNT(*) as broj')
             )
             ->where(function ($q) {
@@ -84,9 +86,9 @@ class AdminController extends Controller
             })
             ->groupBy('stala.id_stala', 'stala.naziv', 'spol.id_spol', 'spol.naziv', 'status.id_status', 'status.naziv')
             ->having('broj', '>', 0)
-            ->orderBy('stala.naziv')
-            ->orderBy('spol.naziv')
-            ->orderBy('status.naziv')
+            ->orderBy('stala_naziv')
+            ->orderBy('spol_naziv')
+            ->orderBy('status_naziv')
             ->get();
 
         $poStaliSpolStatusu = $rawSss->groupBy('stala_naziv')->map(function ($stalaGroup) {
@@ -95,19 +97,19 @@ class AdminController extends Controller
 
         // Novi kombinirani pregled: Štala → Tor → Spol → Status
         $rawStss = DB::table('ovca_new')
-            ->join('stala', 'ovca_new.stala', '=', 'stala.id_stala')
-            ->join('tor', 'ovca_new.tor', '=', 'tor.id_tor')
-            ->join('spol', 'ovca_new.spol', '=', 'spol.id_spol')
-            ->join('status', 'ovca_new.status', '=', 'status.id_status')
+            ->leftJoin('stala', 'ovca_new.stala', '=', 'stala.id_stala')
+            ->leftJoin('tor', 'ovca_new.tor', '=', 'tor.id_tor')
+            ->leftJoin('spol', 'ovca_new.spol', '=', 'spol.id_spol')
+            ->leftJoin('status', 'ovca_new.status', '=', 'status.id_status')
             ->select(
                 'stala.id_stala',
-                'stala.naziv as stala_naziv',
+                DB::raw("COALESCE(stala.naziv, 'Bez štale') as stala_naziv"),
                 'tor.id_tor',
-                'tor.naziv as tor_naziv',
+                DB::raw("COALESCE(tor.naziv, 'Bez tora') as tor_naziv"),
                 'spol.id_spol',
-                'spol.naziv as spol_naziv',
+                DB::raw("COALESCE(spol.naziv, 'Bez spola') as spol_naziv"),
                 'status.id_status',
-                'status.naziv as status_naziv',
+                DB::raw("COALESCE(status.naziv, 'Bez statusa') as status_naziv"),
                 DB::raw('COUNT(*) as broj')
             )
             ->where(function ($q) {
@@ -115,10 +117,10 @@ class AdminController extends Controller
             })
             ->groupBy('stala.id_stala', 'stala.naziv', 'tor.id_tor', 'tor.naziv', 'spol.id_spol', 'spol.naziv', 'status.id_status', 'status.naziv')
             ->having('broj', '>', 0)
-            ->orderBy('stala.naziv')
-            ->orderBy('tor.naziv')
-            ->orderBy('spol.naziv')
-            ->orderBy('status.naziv')
+            ->orderBy('stala_naziv')
+            ->orderBy('tor_naziv')
+            ->orderBy('spol_naziv')
+            ->orderBy('status_naziv')
             ->get();
 
         $poStaliToruSpolStatusu = $rawStss->groupBy('stala_naziv')->map(function ($stalaGroup) {

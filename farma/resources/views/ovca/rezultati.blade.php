@@ -7,7 +7,7 @@
 
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('home') }}">Pretraga</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('ovca.pretraga') }}">Pretraga</a></li>
             <li class="breadcrumb-item active">„{{ $unos }}"</li>
         </ol>
     </nav>
@@ -19,7 +19,7 @@
                 <h5 class="mt-3">Nije pronađena nijedna ovca za „{{ $unos }}"</h5>
                 <p class="text-muted mb-4">Tražili smo po CIPS-u, zadnjim ciframa CIPS-a, internom i rednom broju.</p>
                 <div class="d-flex justify-content-center gap-2 flex-wrap">
-                    <a href="{{ route('home') }}" class="btn btn-outline-secondary">
+                    <a href="{{ route('ovca.pretraga') }}" class="btn btn-outline-secondary">
                         <i class="bi bi-arrow-left me-1"></i>Nova pretraga
                     </a>
                     <a href="{{ route('ovca.registruj.forma', $unos) }}" class="btn btn-success">

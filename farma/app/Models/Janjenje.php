@@ -40,6 +40,75 @@ class Janjenje extends Model
     }
 
     /**
+     * Unos iz štale: majka je ojanjila $zivih živih i $mrtvih mrtvih janjadi.
+     * Ako majka već ima janjenje u tom periodu, janjad se dodaju njemu;
+     * inače se kreira novo janjenje i majci povećava broj janjenja.
+     *
+     * Vraća [janjenje, podaci za poništavanje].
+     */
+    public static function dodajLeglo(Ovca $majka, $datum, int $zivih, int $mrtvih): array
+    {
+        $datum    = Carbon::parse($datum)->toDateString();
+        $janjenje = self::zaMajkuOkoDatuma($majka->cips, $datum);
+        $ukupno   = $zivih + $mrtvih;
+
+        if ($janjenje) {
+            $janjenje->broj_janjadi += $ukupno;
+            $janjenje->broj_mrtvih  += $mrtvih;
+            $janjenje->save();
+
+            return [$janjenje, ['janjenje_novo' => false]];
+        }
+
+        $podaci = [
+            'janjenje_novo'          => true,
+            'majka_broj_janjenja'    => $majka->broj_janjenja,
+            'majka_datumi_janjenja'  => $majka->datumi_janjenja?->toDateString(),
+        ];
+
+        $janjenje = self::create([
+            'id_majka'     => $majka->cips,
+            'datum'        => $datum,
+            'broj_janjadi' => $ukupno,
+            'broj_mrtvih'  => $mrtvih,
+            'napomena'     => 'Unos iz štale',
+        ]);
+
+        $majka->broj_janjenja   = ($majka->broj_janjenja ?? 0) + 1;
+        $majka->datumi_janjenja = $datum;
+        $majka->save();
+
+        return [$janjenje, $podaci];
+    }
+
+    /** Poništava dodajLeglo(): oduzima janjad, a janjenje kreirano tim unosom briše. */
+    public static function ukloniLeglo(?int $janjenjeId, int $zivih, int $mrtvih, array $podaci): void
+    {
+        $janjenje = $janjenjeId ? self::find($janjenjeId) : null;
+        if (!$janjenje) {
+            return;
+        }
+
+        $janjenje->broj_janjadi = max(0, $janjenje->broj_janjadi - $zivih - $mrtvih);
+        $janjenje->broj_mrtvih  = max(0, $janjenje->broj_mrtvih - $mrtvih);
+
+        if (!empty($podaci['janjenje_novo']) && $janjenje->broj_janjadi === 0) {
+            $majka = $janjenje->majka;
+            $janjenje->delete();
+
+            if ($majka) {
+                $majka->broj_janjenja   = $podaci['majka_broj_janjenja'] ?? null;
+                $majka->datumi_janjenja = $podaci['majka_datumi_janjenja'] ?? null;
+                $majka->save();
+            }
+
+            return;
+        }
+
+        $janjenje->save();
+    }
+
+    /**
      * Pri registraciji janjeta: poveži ga sa janjenjem majke.
      * - ako majka već ima janjenje u tom periodu (blizanac) → samo uskladi broj janjadi
      * - inače kreiraj novo janjenje i povećaj majci broj janjenja (samo jednom)

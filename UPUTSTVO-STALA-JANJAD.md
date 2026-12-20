@@ -1,0 +1,66 @@
+# Štala: novo janje i uginuće
+
+Svaki radnik ima svoj nalog (email i lozinka). Prijavite se jednom na telefonu i označite
+„Zapamti me". Nakon prijave odmah se otvara ekran **Štala**.
+
+Savjet: u pregledniku izaberite **Dodaj na početni ekran**, pa se aplikacija otvara kao ikonica.
+
+## Ekran Štala
+
+Dva velika dugmeta:
+
+- **Novo janje**
+- **Uginuće**
+
+Ispod su **Skeniraj ovcu**, **Pravi brojevi** i lista **Danas si unio**.
+
+## Novo janje
+
+1. **Majka**: dodirnite **Slikaj / skeniraj markicu** ili ukucajte zadnjih 5 cifara pa 🔍.
+   Pojavi se zelena kartica s brojem majke. Provjerite da je to ona.
+   - Majka nema broj u aplikaciji? Dodirnite **Nije u bazi** i upišite njen broj.
+   - Ne zna se koja je majka? Dodirnite **Nepoznata**.
+2. **Otac**: upišite broj ovna ako se zna. Ako se ne zna, ostavite prazno.
+3. **Koliko janjadi?**: 1, 2, 3 ili 4 (blizanci se upisuju odjednom).
+4. **Za svako janje**: **Muško** ili **Žensko**, pa **Živo** ili **Mrtvo rođeno**.
+   Za živo janje dodirnite boju markice i upišite broj sa markice.
+5. **Kada?**: **Danas**, **Jučer** ili **Datum…**. Štala se uzme od majke, a možete je promijeniti.
+6. Dodirnite **Sačuvaj**.
+
+Janje dobija privremeni broj (npr. `JANJE-20270105-003`). Kasnije mu se dodijeli pravi broj
+(vidi dolje). Mrtvo rođena janjad se samo broje i nemaju svoj broj.
+
+## Uginuće
+
+1. **Koja životinja?**: skenirajte markicu ili ukucajte broj.
+   Za janje dodirnite boju markice, upišite broj pa **Traži**.
+   Janje nema markicu? **Traži po majci** pokaže janjad te majke.
+2. **Kada?**: **Danas**, **Jučer** ili **Datum…**
+3. **Uzrok** nije obavezan: proliv, upala pluća, zgnječeno, slabo / nije sisalo, nepoznato, drugo.
+4. Dodirnite **Potvrdi uginuće**.
+
+Ovo važi za janjad i za odrasle ovce.
+
+## Greška? Poništi
+
+U listi **Danas si unio** svaki unos ima dugme **Poništi** (24 sata). Poništavanje ne radi ako je
+janje u međuvremenu dobilo pravi broj, lijek ili težinu. Tada javite farmeru.
+
+## Pravi brojevi
+
+Kad janje dobije markicu s pravim brojem: **Štala → Pravi brojevi** → nađite janje
+(možete kucati broj markice, npr. „14") → **Dodijeli broj** → skenirajte ili upišite broj → **Sačuvaj broj**.
+Sve ostaje povezano: majka, janjenje, lijekovi i težine.
+
+## Za farmera i vlasnika: Pregled
+
+Nakon prijave otvara se **Pregled**. Dugmad **24 sata · 7 dana · 30 dana · Od–do** i izbor štale.
+
+- Kartice: rođeno živo, mrtvo rođeno, uginulo janjadi (do 6 mjeseci), uginulo odraslih,
+  stado danas i broj janjadi koja čekaju pravi broj.
+- Tabele „Nova janjad", „Uginuća" i „Po štalama". Za svaki unos piše ko ga je unio.
+- **Janjad** i **Uginuća** u meniju su pune liste s dugmetom **Excel**.
+
+„24 sata" znači jučer i danas, jer se kod rođenja i uginuća upisuje datum, a ne sat.
+
+Ostalo (Režim štale, RFID, puna forma za registraciju, parenja, lijekovi, korisnici) je u meniju **Više**.

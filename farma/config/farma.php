@@ -45,6 +45,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Unos iz štale (novo janje, uginuće)
+    |--------------------------------------------------------------------------
+    | Koliko sati radnik može sam poništiti svoj unos, koliko dana unazad smije
+    | upisati datum, i boje markica koje se nude (naziv => boja dugmeta).
+    */
+    'stala_ponisti_sati'  => 24,
+    'stala_unazad_dana'   => 60,
+    'boje_markica' => [
+        'CRVENA'      => '#c62828',
+        'ŽUTA'        => '#f2c230',
+        'PLAVA'       => '#1e5fbf',
+        'ZELENA'      => '#2f9a55',
+        'BIJELA'      => '#ffffff',
+        'NARANDŽASTA' => '#ef7d22',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Čitanje broja sa markice pomoću AI (Claude)
     |--------------------------------------------------------------------------
     | Uključeno samo ako je ANTHROPIC_API_KEY postavljen u .env. Slika se šalje

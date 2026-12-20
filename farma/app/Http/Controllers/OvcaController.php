@@ -18,10 +18,10 @@ use App\Models\Janjenje;
 use App\Models\Parenje;
 use App\Models\Premjestanje;
 use App\Services\OvcaPretraga;
+use App\Services\PromjenaCipsa;
 use App\Support\Rfid;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -48,7 +48,7 @@ class OvcaController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         if ($q === '') {
-            return redirect()->route('home');
+            return redirect()->route('ovca.pretraga');
         }
 
         return $this->rezultatPretrage($pretraga->pronadji($q));
@@ -542,32 +542,7 @@ class OvcaController extends Controller
 
         $noviCips = $request->novi_cips;
 
-        // Sve tabele koje CIPS koriste kao vezu na ovcu — moraju se promijeniti zajedno,
-        // inače lijekovi, težine, janjenja, parenja i potomci "nestanu" sa kartona.
-        $veze = [
-            ['lijekovi_primjena', 'id_ovca'],
-            ['mjerenja_tezine',   'id_ovca'],
-            ['janjenja',          'id_majka'],
-            ['premjestanja',      'id_ovca'],
-            ['parenja',           'id_ovca'],
-            ['skeniranja',        'id_ovca'],
-            ['ovca_new',          'broj_majke'],
-            ['ovca_new',          'broj_oca'],
-        ];
-
-        DB::transaction(function () use ($cips, $noviCips, $veze) {
-            DB::statement('SET FOREIGN_KEY_CHECKS=0');
-            try {
-                foreach ($veze as [$tabela, $kolona]) {
-                    if (Schema::hasTable($tabela)) {
-                        DB::table($tabela)->where($kolona, $cips)->update([$kolona => $noviCips]);
-                    }
-                }
-                DB::table('ovca_new')->where('cips', $cips)->update(['cips' => $noviCips]);
-            } finally {
-                DB::statement('SET FOREIGN_KEY_CHECKS=1');
-            }
-        });
+        PromjenaCipsa::promijeni($cips, $noviCips);
 
         return redirect()->route('ovca.detalji', ['cips' => $noviCips])
             ->with('success', "CIPS uspješno promijenjen iz {$cips} u {$noviCips}.");

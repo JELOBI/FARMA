@@ -10,6 +10,8 @@ use App\Http\Controllers\RfidController;
 use App\Http\Controllers\SkeniranjeController;
 use App\Http\Controllers\IzvjestajController;
 use App\Http\Controllers\MarkicaController;
+use App\Http\Controllers\StalaController;
+use App\Http\Controllers\PregledController;
 
 // ── Telegram Webhook (bez CSRF-a — autentikacija se vrši secret tokenom u headeru) ──
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
@@ -52,8 +54,24 @@ Route::middleware(['role:worker'])->group(function () {
     Route::post('/skeniranje/obradi',       [SkeniranjeController::class, 'obradi'])->name('skeniranje.obradi');
     Route::post('/skeniranje/{id}/ponisti', [SkeniranjeController::class, 'ponisti'])->whereNumber('id')->name('skeniranje.ponisti');
 
-    // Početna - pretraga po CIPS-u
-    Route::get('/', [OvcaController::class, 'index'])->name('home');
+    // Početna: radnik → ekran štale, farmer/admin → pregled
+    Route::get('/', [PregledController::class, 'pocetna'])->name('home');
+
+    // Pretraga po CIPS-u / RFID / internom broju
+    Route::get('/pretraga', [OvcaController::class, 'index'])->name('ovca.pretraga');
+
+    // Ekran štale: novo janje, uginuće, moji unosi, pravi brojevi janjadi
+    Route::prefix('stala')->name('stala.')->group(function () {
+        Route::get('/',                 [StalaController::class, 'index'])->name('index');
+        Route::get('/janje',            [StalaController::class, 'janjeForma'])->name('janje');
+        Route::post('/janje',           [StalaController::class, 'janjeSnimi'])->name('janje.snimi');
+        Route::get('/uginuce',          [StalaController::class, 'uginuceForma'])->name('uginuce');
+        Route::post('/uginuce',         [StalaController::class, 'uginuceSnimi'])->name('uginuce.snimi');
+        Route::post('/unos/{unos}/ponisti', [StalaController::class, 'ponisti'])->whereNumber('unos')->name('ponisti');
+        Route::get('/pravi-brojevi',    [StalaController::class, 'praviBrojevi'])->name('pravi-brojevi');
+        Route::post('/pravi-brojevi/{cips}', [StalaController::class, 'praviBrojSnimi'])->name('pravi-broj.snimi');
+        Route::get('/api/janjad-majke', [StalaController::class, 'janjadMajke'])->name('api.janjad-majke');
+    });
     Route::post('/pretrazi', [OvcaController::class, 'pretrazi'])->name('ovca.pretrazi');
 
     // Prikaz detalja ovce
@@ -88,6 +106,11 @@ Route::middleware(['role:farmer'])->group(function () {
     // Popis u režimu štale
     Route::get('/skeniranje/preostale',     [SkeniranjeController::class, 'preostale'])->name('skeniranje.preostale');
     Route::post('/skeniranje/popis-reset',  [SkeniranjeController::class, 'popisReset'])->name('skeniranje.popis.reset');
+
+    // Pregled: nova janjad i uginuća (24 sata / 7 dana / 30 dana / od–do)
+    Route::get('/pregled',          [PregledController::class, 'index'])->name('pregled.index');
+    Route::get('/pregled/janjad',   [PregledController::class, 'janjad'])->name('pregled.janjad');
+    Route::get('/pregled/uginuca',  [PregledController::class, 'uginuca'])->name('pregled.uginuca');
 
     // Izvještaji
     Route::prefix('izvjestaji')->name('izvjestaji.')->group(function () {
