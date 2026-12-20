@@ -73,7 +73,7 @@
     <div class="col-md-6">
         <label class="form-label fw-semibold">Datum rođenja</label>
         <input type="date" name="datum_rodjenja" class="form-control @error('datum_rodjenja') is-invalid @enderror"
-               value="{{ old('datum_rodjenja', isset($ovca) && $ovca->datum_rodjenja ? $ovca->datum_rodjenja->format('Y-m-d') : '') }}">
+               value="{{ old('datum_rodjenja', isset($ovca) && $ovca->datum_rodjenja ? $ovca->datum_rodjenja->format('Y-m-d') : (!empty($janje) ? today()->toDateString() : '')) }}">
         @error('datum_rodjenja')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 

@@ -1,7 +1,13 @@
 <tr class="{{ $o->jeUStadu() ? '' : 'text-muted' }}">
+    @php($dan = $o->datum_rodjenja ?? $o->created_at)
     <td class="text-nowrap">
-        {{ $o->datum_rodjenja->isToday() ? 'danas' : ($o->datum_rodjenja->isYesterday() ? 'jučer' : $o->datum_rodjenja->format('d.m.Y')) }}
-        @if($o->created_at && $o->created_at->isSameDay($o->datum_rodjenja))<span class="small text-muted">{{ $o->created_at->format('H:i') }}</span>@endif
+        @if($dan)
+            {{ $dan->isToday() ? 'danas' : ($dan->isYesterday() ? 'jučer' : $dan->format('d.m.Y')) }}
+            @if($o->created_at && $o->created_at->isSameDay($dan))<span class="small text-muted">{{ $o->created_at->format('H:i') }}</span>@endif
+            @unless($o->datum_rodjenja)<div class="small text-warning-emphasis" title="Datum rođenja nije upisan — prikazan je datum unosa">bez datuma rođenja</div>@endunless
+        @else
+            —
+        @endif
     </td>
     <td>
         <a href="{{ route('ovca.detalji', $o->cips) }}" class="text-decoration-none">

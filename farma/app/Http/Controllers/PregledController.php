@@ -7,6 +7,7 @@ use App\Models\Ovca;
 use App\Models\Stala;
 use App\Models\StalaUnos;
 use App\Support\CsvIzvoz;
+use App\Support\Sifarnik;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -129,9 +130,18 @@ class PregledController extends Controller
     private function janjadUPeriodu(object $p, ?int $stala): Collection
     {
         return Ovca::with(['stalaRel', 'spolRel', 'unio'])
-            ->whereBetween('datum_rodjenja', [$p->od->toDateString(), $p->do->toDateString()])
+            ->where(function ($q) use ($p) {
+                $q->whereBetween('datum_rodjenja', [$p->od->toDateString(), $p->do->toDateString()])
+                  // Janje registrovano bez datuma rođenja (stara forma) → po datumu unosa
+                  ->orWhere(function ($bez) use ($p) {
+                      $bez->whereNull('datum_rodjenja')
+                          ->whereBetween('created_at', [$p->od->copy()->startOfDay(), $p->do->copy()->endOfDay()])
+                          ->where(fn ($j) => $j->where('klasifikacija', Sifarnik::klasifikacijaJanjeId())
+                                               ->orWhere('cips', 'like', Ovca::PRIVREMENI_PREFIKS . '%'));
+                  });
+            })
             ->when($stala, fn ($q) => $q->where('stala', $stala))
-            ->orderByDesc('datum_rodjenja')
+            ->orderByRaw('COALESCE(datum_rodjenja, DATE(created_at)) DESC')
             ->orderByDesc('created_at')
             ->orderByDesc('cips')
             ->get();
