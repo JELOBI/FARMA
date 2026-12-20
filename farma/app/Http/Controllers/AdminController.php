@@ -46,7 +46,7 @@ class AdminController extends Controller
             $q->where(function ($inner) {
                 $inner->where('uginuce', 0)->orWhereNull('uginuce');
             });
-        }])->get();
+        }])->redom()->get();
 
         $poKlasifikaciji = Klasifikacija::withCount(['ovce as broj' => function ($q) {
             $q->where(function ($inner) {
@@ -178,7 +178,7 @@ class AdminController extends Controller
 
         $spolovi       = Spol::all();
         $stale         = Stala::orderBy('naziv')->get();
-        $torovi        = Tor::with('stala')->orderBy('naziv')->get();
+        $torovi        = Tor::with('stala')->redom()->get();
         $klasifikacije = Klasifikacija::orderBy('naziv')->get();
         $statusi       = Status::all();
         $vrste         = Vrsta::orderBy('naziv')->get();
@@ -471,7 +471,7 @@ class AdminController extends Controller
         $ovce = $query->orderBy('chekiraj')->orderBy('cips')->get();
 
         $stale  = Stala::orderBy('naziv')->get();
-        $torovi = Tor::with('stala')->orderBy('naziv')->get();
+        $torovi = Tor::with('stala')->redom()->get();
 
         // Sumarni brojevi
         $brojNije     = $ovce->where('chekiraj', 0)->count();

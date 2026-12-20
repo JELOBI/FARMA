@@ -24,7 +24,10 @@ Ispod su **Skeniraj ovcu**, **Pravi brojevi** i lista **Danas si unio**.
 3. **Koliko janjadi?**: od 1 do 6 (blizanci i više janjadi se upisuju odjednom).
 4. **Za svako janje**: **Muško** ili **Žensko**, pa **Živo** ili **Mrtvo rođeno**.
    Za živo janje dodirnite boju markice i upišite broj sa markice.
-5. **Kada?**: **Danas**, **Jučer** ili **Datum…**. Štala se uzme od majke, a možete je promijeniti.
+   Ako je janje izvagano, upišite **težinu** u kg (npr. `4,5`). Ako nije, ostavite prazno.
+5. **Kada?**: **Danas**, **Jučer** ili **Datum…**.
+   **Štala** i **tor** se uzmu od majke, a možete ih promijeniti. Lista torova prikazuje samo
+   torove izabrane štale. Ako štala nema nijedan tor, javite administratoru.
 6. Dodirnite **Sačuvaj**.
 
 Janje dobija privremeni broj (npr. `JANJE-20270105-003`). Kasnije mu se dodijeli pravi broj
@@ -64,3 +67,17 @@ Nakon prijave otvara se **Pregled**. Dugmad **24 sata · 7 dana · 30 dana · Od
 „24 sata" znači jučer i danas, jer se kod rođenja i uginuća upisuje datum, a ne sat.
 
 Ostalo (Režim štale, RFID, puna forma za registraciju, parenja, lijekovi, korisnici) je u meniju **Više**.
+
+## Za administratora: Štale i torovi
+
+**Više → Štale i torovi.** Svaka štala ima svoju karticu sa listom torova i brojem ovaca u svakom toru.
+
+- **Nova štala**: lijevo upišite naziv i dodirnite **Dodaj štalu**.
+- **Dodaj tor**: na dnu kartice štale upišite naziv (npr. `TOR 13`). Broj torova nije ograničen.
+  Isti naziv ne može se ponoviti u istoj štali, ali može u drugoj.
+- **Olovka**: promjena naziva i opisa štale ili tora.
+- **Kanta**: brisanje. Briše se samo prazan tor, i samo štala bez torova. Tor ili štala u kojoj ima
+  ili je bilo ovaca ne može se obrisati, ali se može preimenovati.
+- Žuto upozorenje na kartici pokazuje koliko ovaca u toj štali nema tor (ili ima tor iz druge štale).
+
+Novi tor se odmah pojavljuje u listi kod unosa janjeta.

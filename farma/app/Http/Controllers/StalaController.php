@@ -11,6 +11,7 @@ use App\Models\Premjestanje;
 use App\Models\Skeniranje;
 use App\Models\Stala;
 use App\Models\StalaUnos;
+use App\Models\Tor;
 use App\Services\OvcaPretraga;
 use App\Services\PromjenaCipsa;
 use App\Support\Sifarnik;
@@ -51,6 +52,7 @@ class StalaController extends Controller
 
         return view('stala.janje', [
             'stale'     => Stala::orderBy('id_stala')->get(),
+            'torovi'    => Tor::redom()->get(),
             'boje'      => config('farma.boje_markica'),
             'majka'     => $majka ? OvcaPretraga::opis($majka) : null,
             'unazadDana'=> (int) config('farma.stala_unazad_dana', 60),
@@ -65,7 +67,13 @@ class StalaController extends Controller
         $broj = max(1, min($max, (int) $request->input('broj', 1)));
 
         // Šalju se samo janjad do izabranog broja (skrivene kartice se ignorišu)
-        $request->merge(['janjad' => array_slice(array_values((array) $request->input('janjad', [])), 0, $broj)]);
+        // Težina se može upisati sa zarezom ("4,5")
+        $request->merge(['janjad' => array_map(function ($j) {
+            if (is_array($j) && isset($j['tezina'])) {
+                $j['tezina'] = str_replace(',', '.', trim((string) $j['tezina']));
+            }
+            return $j;
+        }, array_slice(array_values((array) $request->input('janjad', [])), 0, $broj))]);
 
         $v = $request->validate([
             'majka'          => ['required', Rule::in(['baza', 'nije_u_bazi', 'nepoznata'])],
@@ -74,13 +82,17 @@ class StalaController extends Controller
             'otac'           => ['nullable', 'string', 'max:50'],
             'datum'          => ['required', 'date', 'before_or_equal:today', 'after_or_equal:' . $this->najranijiDatum()],
             'stala'          => ['nullable', 'integer', 'exists:stala,id_stala'],
+            'tor'            => ['nullable', 'integer', 'exists:tor,id_tor'],
             'broj'           => ['required', 'integer', 'min:1', 'max:' . $max],
             'janjad'         => ['required', 'array', 'size:' . $broj],
             'janjad.*.spol'  => ['required', Rule::in(['M', 'Z'])],
             'janjad.*.zivo'  => ['required', Rule::in(['1', '0'])],
             'janjad.*.boja'  => ['nullable', Rule::in($boje)],
             'janjad.*.broj'  => ['nullable', 'string', 'max:10', 'required_if:janjad.*.zivo,1'],
+            'janjad.*.tezina'=> ['nullable', 'numeric', 'between:0.3,20'],
         ], [
+            'janjad.*.tezina.numeric'   => 'Težina mora biti broj, npr. 4,5.',
+            'janjad.*.tezina.between'   => 'Težina janjeta treba biti između 0,3 i 20 kg.',
             'majka_cips.required_if'    => 'Izaberite majku (skenirajte ili ukucajte broj) ili označite da nije u bazi / nepoznata.',
             'majka_cips.exists'         => 'Majka nije pronađena u bazi.',
             'majka_broj.required_if'    => 'Upišite broj majke.',
@@ -102,6 +114,15 @@ class StalaController extends Controller
             throw ValidationException::withMessages(['stala' => 'Izaberite štalu.']);
         }
 
+        // Tor: izabrani (mora biti u toj štali), inače tor majke ako je u istoj štali
+        $tor = $v['tor'] ?? ($majka && (int) $majka->stala === (int) $stala ? $majka->tor : null);
+        if (!$tor) {
+            throw ValidationException::withMessages(['tor' => 'Izaberite tor.']);
+        }
+        if ((int) Tor::where('id_tor', $tor)->value('id_stala') !== (int) $stala) {
+            throw ValidationException::withMessages(['tor' => 'Izabrani tor nije u toj štali.']);
+        }
+
         // Markice živih janjadi: upis "14 CRVENA", bez duplikata
         $janjad = collect($v['janjad'])->map(function ($j) {
             $j['zivo']   = $j['zivo'] === '1';
@@ -114,7 +135,7 @@ class StalaController extends Controller
         $mrtvih = $janjad->count() - $zivih;
         $otac   = isset($v['otac']) ? trim($v['otac']) : null;
 
-        $unos = DB::transaction(function () use ($v, $majka, $stala, $janjad, $zivih, $mrtvih, $otac, $request) {
+        $unos = DB::transaction(function () use ($v, $majka, $stala, $tor, $janjad, $zivih, $mrtvih, $otac, $request) {
             $kreirane = [];
             $brojevi  = $this->slobodniPrivremeniBrojevi($v['datum'], $zivih);
 
@@ -130,7 +151,8 @@ class StalaController extends Controller
                     'status'         => Sifarnik::statusJanjeId(),
                     'vrsta'          => $majka?->vrsta,
                     'stala'          => $stala,
-                    'tor'            => $majka && (int) $majka->stala === (int) $stala ? $majka->tor : null,
+                    'tor'            => $tor,
+                    'tezina_po_rodjenju' => isset($j['tezina']) && $j['tezina'] !== '' ? round((float) $j['tezina'], 2) : null,
                     'chekiraj'       => 0,
                     'uginuce'        => 0,
                     'unio_id'        => $request->user()->id,
@@ -322,7 +344,7 @@ class StalaController extends Controller
     public function praviBrojevi()
     {
         return view('stala.pravi-brojevi', [
-            'janjad' => Ovca::with(['stalaRel', 'spolRel'])
+            'janjad' => Ovca::with(['stalaRel', 'torRel', 'spolRel'])
                 ->uStadu()
                 ->saPrivremenimBrojem()
                 ->orderBy('datum_rodjenja')
@@ -425,7 +447,8 @@ class StalaController extends Controller
             default       => 'nepoznata',
         };
         if ($zivi->count()) {
-            $dijelovi[] = $zivi->pluck('oznaka')->implode(', ');
+            $dijelovi[] = $zivi->map(fn ($j) => $j['oznaka'] . (isset($j['tezina']) && $j['tezina'] !== ''
+                ? ' (' . str_replace('.', ',', (string) (float) $j['tezina']) . ' kg)' : ''))->implode(', ');
         }
 
         return mb_substr(implode(' · ', $dijelovi), 0, 255);

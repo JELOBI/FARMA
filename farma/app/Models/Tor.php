@@ -13,6 +13,14 @@ class Tor extends Model
 
     protected $fillable = ['id_stala', 'naziv', 'opis'];
 
+    /** Redom po štali, pa prirodno po nazivu: TOR 1, TOR 2 … TOR 10, TOR 11, TOR 12. */
+    public function scopeRedom($query)
+    {
+        return $query->orderBy('tor.id_stala')
+            ->orderByRaw('CHAR_LENGTH(tor.naziv)')
+            ->orderBy('tor.naziv');
+    }
+
     public function stala()
     {
         return $this->belongsTo(Stala::class, 'id_stala', 'id_stala');

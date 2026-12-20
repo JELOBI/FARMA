@@ -15,10 +15,10 @@
         </a>
         @unless($o->jeUStadu())<span class="badge text-bg-secondary ms-1">{{ $o->oznaka_izlaska }}</span>@endunless
     </td>
-    <td>{{ $o->interni_broj ?: '—' }}</td>
+    <td>{{ $o->interni_broj ?: '—' }}@if($o->tezina_rodjenja_tekst)<div class="small text-muted text-nowrap">{{ $o->tezina_rodjenja_tekst }}</div>@endif</td>
     <td>{{ $o->spolRel->naziv ?? '—' }}</td>
     <td>{{ $o->broj_majke ?: 'nepoznata' }}</td>
     <td>{{ $o->broj_oca ?: '—' }}</td>
-    <td class="text-nowrap">{{ $o->stalaRel->naziv ?? '—' }}</td>
+    <td class="text-nowrap">{{ $o->smjestaj ?? '—' }}</td>
     <td>{{ $o->unio->name ?? '—' }}</td>
 </tr>

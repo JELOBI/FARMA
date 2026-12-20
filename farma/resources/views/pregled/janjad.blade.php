@@ -38,7 +38,7 @@
                             <th scope="col">Spol</th>
                             <th scope="col">Majka</th>
                             <th scope="col">Otac</th>
-                            <th scope="col">Štala</th>
+                            <th scope="col">Štala / tor</th>
                             <th scope="col">Unio</th>
                         </tr>
                     </thead>

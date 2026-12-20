@@ -124,6 +124,9 @@
                         <input type="text" inputmode="numeric" name="janjad[{{ $i }}][broj]" class="form-control broj-markice"
                                value="{{ old("janjad.$i.broj") }}" aria-label="Broj na markici janjeta {{ $i + 1 }}" placeholder="Broj" autocomplete="off">
                     </div>
+                    <label for="tezina{{ $i }}" class="small text-muted mt-3 mb-1 d-block">Težina (kg) — ako je vagano</label>
+                    <input type="text" inputmode="decimal" name="janjad[{{ $i }}][tezina]" id="tezina{{ $i }}" class="form-control polje-veliko tezina"
+                           value="{{ old("janjad.$i.tezina") }}" placeholder="npr. 4,5" autocomplete="off" style="max-width: 10rem;">
                 </div>
             </section>
         @endfor
@@ -151,6 +154,15 @@
                 @endforeach
             </select>
             <div class="small text-muted mt-1" id="stalaNapomena">{{ $majka ? 'Preuzeto od majke — promijeni ako treba.' : '' }}</div>
+
+            <label for="tor" class="form-label fw-semibold mb-1 mt-3">Tor</label>
+            <select name="tor" id="tor" class="form-select polje-veliko" data-izabran="{{ old('tor', $majka['id_tor'] ?? '') }}">
+                <option value="">— izaberi —</option>
+                @foreach($torovi as $t)
+                    <option value="{{ $t->id_tor }}" data-stala="{{ $t->id_stala }}">{{ $t->naziv }}</option>
+                @endforeach
+            </select>
+            <div class="small text-danger mt-1 d-none" id="nemaTorova">Ova štala nema unesenih torova — javi administratoru.</div>
         </section>
 
         <button type="submit" class="btn btn-success btn-sacuvaj" id="sacuvaj">Sačuvaj janje</button>
@@ -188,6 +200,7 @@
         if (o.id_stala) {
             $('stala').value = o.id_stala;
             $('stalaNapomena').textContent = 'Preuzeto od majke — promijeni ako treba.';
+            filtrirajTorove(o.id_tor);
         }
         postaviNacin('baza');
         FarmaSkener.signal('ok');
@@ -267,6 +280,21 @@
     }
     forma.querySelectorAll('input[name=broj], input.zivo').forEach(r => r.addEventListener('change', osvjeziJanjad));
 
+    // ── Tor: samo torovi izabrane štale ─────────────────────────────────
+    const sviTorovi = Array.from($('tor').options).filter(o => o.value);
+    function filtrirajTorove(izabrani) {
+        const stala = $('stala').value;
+        const sel = $('tor');
+        const prije = izabrani !== undefined ? String(izabrani ?? '') : sel.value;
+        sel.innerHTML = '<option value="">— izaberi —</option>';
+        const uStali = sviTorovi.filter(o => o.dataset.stala === stala);
+        uStali.forEach(o => sel.appendChild(o));
+        sel.value = uStali.some(o => o.value === prije) ? prije : (uStali.length === 1 ? uStali[0].value : '');
+        $('nemaTorova').classList.toggle('d-none', !stala || uStali.length > 0);
+    }
+    $('stala').addEventListener('change', () => { $('stalaNapomena').textContent = ''; filtrirajTorove(''); });
+    filtrirajTorove($('tor').dataset.izabran);
+
     // ── Datum ────────────────────────────────────────────────────────────
     forma.querySelectorAll('input[name=datum_brzo]').forEach(r => r.addEventListener('change', () => {
         const drugi = r.value === 'drugi';
@@ -287,8 +315,11 @@
             if (!k.querySelector('input[name$="[spol]"]:checked')) greske.push('Janje ' + n + ': izaberi muško ili žensko.');
             const zivo = k.querySelector('input.zivo:checked')?.value !== '0';
             if (zivo && !k.querySelector('input[name$="[broj]"]').value.trim()) greske.push('Janje ' + n + ': upiši broj sa markice.');
+            const kg = k.querySelector('input.tezina').value.trim().replace(',', '.');
+            if (zivo && kg && !(Number(kg) >= 0.3 && Number(kg) <= 20)) greske.push('Janje ' + n + ': težina treba biti broj između 0,3 i 20 kg (npr. 4,5).');
         });
         if (!$('stala').value) greske.push('Izaberi štalu.');
+        else if (!$('tor').value) greske.push('Izaberi tor.');
         if (greske.length) {
             e.preventDefault();
             FarmaSkener.signal('greska');

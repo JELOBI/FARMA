@@ -192,6 +192,7 @@
                             <li><a class="dropdown-item" href="{{ route('admin.parenja') }}"><i class="bi bi-gender-female me-2"></i>Parenja i gravidnost</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.vakcinacije') }}"><i class="bi bi-capsule me-2"></i>Vakcinacijski kalendar</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.popis') }}"><i class="bi bi-clipboard-check me-2"></i>Popis ovaca</a></li>
+                            <li><a class="dropdown-item" href="{{ route('admin.stale') }}"><i class="bi bi-house-door me-2"></i>Štale i torovi</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.lijekovi') }}"><i class="bi bi-prescription2 me-2"></i>Lijekovi i karenca</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.korisnici') }}"><i class="bi bi-people me-2"></i>Korisnici</a></li>
                         @endif

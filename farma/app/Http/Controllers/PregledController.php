@@ -77,10 +77,11 @@ class PregledController extends Controller
         $janjad = $this->janjadUPeriodu($p, $stala);
 
         if ($request->query('format') === 'csv') {
-            return CsvIzvoz::odgovor('janjad', ['Datum rođenja', 'Broj (CIPS)', 'Markica', 'Spol', 'Majka', 'Otac', 'Štala', 'Stanje', 'Unio', 'Uneseno'],
+            return CsvIzvoz::odgovor('janjad', ['Datum rođenja', 'Broj (CIPS)', 'Markica', 'Težina pri rođenju (kg)', 'Spol', 'Majka', 'Otac', 'Štala', 'Tor', 'Stanje', 'Unio', 'Uneseno'],
                 $janjad->map(fn (Ovca $o) => [
-                    $o->datum_rodjenja, $o->cips, $o->interni_broj, $o->spolRel->naziv ?? '', $o->broj_majke, $o->broj_oca,
-                    $o->stalaRel->naziv ?? '', $o->jeUStadu() ? 'U stadu' : $o->razlog_izlaska_naziv,
+                    $o->datum_rodjenja, $o->cips, $o->interni_broj,
+                    $o->tezina_po_rodjenju !== null ? str_replace('.', ',', (string) (float) $o->tezina_po_rodjenju) : '', $o->spolRel->naziv ?? '', $o->broj_majke, $o->broj_oca,
+                    $o->stalaRel->naziv ?? '', $o->torRel->naziv ?? '', $o->jeUStadu() ? 'U stadu' : $o->razlog_izlaska_naziv,
                     $o->unio->name ?? '', $o->created_at?->format('d.m.Y H:i'),
                 ]));
         }
@@ -104,10 +105,10 @@ class PregledController extends Controller
             ->values();
 
         if ($request->query('format') === 'csv') {
-            return CsvIzvoz::odgovor('uginuca', ['Datum uginuća', 'Broj (CIPS)', 'Markica', 'Janje/odrasla', 'Starost', 'Spol', 'Majka', 'Štala', 'Uzrok', 'Napomena', 'Unio'],
+            return CsvIzvoz::odgovor('uginuca', ['Datum uginuća', 'Broj (CIPS)', 'Markica', 'Janje/odrasla', 'Starost', 'Spol', 'Majka', 'Štala', 'Tor', 'Uzrok', 'Napomena', 'Unio'],
                 $uginuca->map(fn (Ovca $o) => [
                     $o->datum_izlaska, $o->cips, $o->interni_broj, $o->jeJanje() ? 'Janje' : 'Odrasla',
-                    $o->starostTekst(), $o->spolRel->naziv ?? '', $o->broj_majke, $o->stalaRel->naziv ?? '',
+                    $o->starostTekst(), $o->spolRel->naziv ?? '', $o->broj_majke, $o->stalaRel->naziv ?? '', $o->torRel->naziv ?? '',
                     $o->uzrok_uginuca_naziv, $o->napomena_izlaska, $o->izlazakUnio->name ?? '',
                 ]));
         }
@@ -129,7 +130,7 @@ class PregledController extends Controller
 
     private function janjadUPeriodu(object $p, ?int $stala): Collection
     {
-        return Ovca::with(['stalaRel', 'spolRel', 'unio'])
+        return Ovca::with(['stalaRel', 'torRel', 'spolRel', 'unio'])
             ->where(function ($q) use ($p) {
                 $q->whereBetween('datum_rodjenja', [$p->od->toDateString(), $p->do->toDateString()])
                   // Janje registrovano bez datuma rođenja (stara forma) → po datumu unosa
@@ -149,7 +150,7 @@ class PregledController extends Controller
 
     private function uginucaUPeriodu(object $p, ?int $stala): Collection
     {
-        return Ovca::with(['stalaRel', 'spolRel', 'izlazakUnio'])
+        return Ovca::with(['stalaRel', 'torRel', 'spolRel', 'izlazakUnio'])
             ->where('uginuce', 1)
             ->where(fn ($q) => $q->where('razlog_izlaska', 'uginuce')->orWhereNull('razlog_izlaska'))
             ->whereBetween('datum_izlaska', [$p->od->toDateString(), $p->do->toDateString()])

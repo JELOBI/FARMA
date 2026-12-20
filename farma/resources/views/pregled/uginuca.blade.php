@@ -49,7 +49,7 @@
                             <th scope="col">Janje / odrasla</th>
                             <th scope="col">Starost</th>
                             <th scope="col">Majka</th>
-                            <th scope="col">Štala</th>
+                            <th scope="col">Štala / tor</th>
                             <th scope="col">Uzrok</th>
                             <th scope="col">Napomena</th>
                             <th scope="col">Unio</th>
@@ -64,7 +64,7 @@
                                 <td>{{ $o->jeJanje() ? 'Janje' : 'Odrasla' }}</td>
                                 <td class="text-nowrap">{{ $o->starostTekst() ?: '—' }}</td>
                                 <td>{{ $o->broj_majke ?: '—' }}</td>
-                                <td class="text-nowrap">{{ $o->stalaRel->naziv ?? '—' }}</td>
+                                <td class="text-nowrap">{{ $o->smjestaj ?? '—' }}</td>
                                 <td>{{ $o->uzrok_uginuca_naziv ?? '—' }}</td>
                                 <td class="small">{{ $o->napomena_izlaska }}</td>
                                 <td>{{ $o->izlazakUnio->name ?? '—' }}</td>

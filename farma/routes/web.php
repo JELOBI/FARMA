@@ -12,6 +12,7 @@ use App\Http\Controllers\IzvjestajController;
 use App\Http\Controllers\MarkicaController;
 use App\Http\Controllers\StalaController;
 use App\Http\Controllers\PregledController;
+use App\Http\Controllers\StaleToroviController;
 
 // ── Telegram Webhook (bez CSRF-a — autentikacija se vrši secret tokenom u headeru) ──
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
@@ -160,6 +161,13 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     Route::get('/korisnici',   [AdminController::class, 'korisnici'])->name('korisnici');
     Route::post('/korisnici',  [AdminController::class, 'kreirajKorisnika'])->name('korisnici.kreiraj');
     Route::put('/korisnici/{id}', [AdminController::class, 'azurirajKorisnika'])->name('korisnici.azuriraj');
+    Route::get('/stale',                 [StaleToroviController::class, 'index'])->name('stale');
+    Route::post('/stale',                [StaleToroviController::class, 'kreirajStalu'])->name('stale.kreiraj');
+    Route::put('/stale/{id}',            [StaleToroviController::class, 'azurirajStalu'])->whereNumber('id')->name('stale.azuriraj');
+    Route::delete('/stale/{id}',         [StaleToroviController::class, 'obrisiStalu'])->whereNumber('id')->name('stale.obrisi');
+    Route::post('/stale/{id}/torovi',    [StaleToroviController::class, 'kreirajTor'])->whereNumber('id')->name('torovi.kreiraj');
+    Route::put('/torovi/{id}',           [StaleToroviController::class, 'azurirajTor'])->whereNumber('id')->name('torovi.azuriraj');
+    Route::delete('/torovi/{id}',        [StaleToroviController::class, 'obrisiTor'])->whereNumber('id')->name('torovi.obrisi');
     Route::get('/lijekovi',       [AdminController::class, 'lijekovi'])->name('lijekovi');
     Route::post('/lijekovi',      [AdminController::class, 'kreirajLijek'])->name('lijekovi.kreiraj');
     Route::put('/lijekovi/{id}',  [AdminController::class, 'azurirajLijek'])->name('lijekovi.azuriraj');

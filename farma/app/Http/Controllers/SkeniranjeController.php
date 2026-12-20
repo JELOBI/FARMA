@@ -50,7 +50,7 @@ class SkeniranjeController extends Controller
             'akcije'   => $akcije,
             'lijekovi' => Lijek::orderBy('naziv')->get(),
             'stale'    => Stala::orderBy('naziv')->get(),
-            'torovi'   => Tor::with('stala')->orderBy('naziv')->get(),
+            'torovi'   => Tor::with('stala')->redom()->get(),
         ]);
     }
 

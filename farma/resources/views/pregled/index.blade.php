@@ -93,7 +93,7 @@
                                     <th scope="col">Spol</th>
                                     <th scope="col">Majka</th>
                                     <th scope="col">Otac</th>
-                                    <th scope="col">Štala</th>
+                                    <th scope="col">Štala / tor</th>
                                     <th scope="col">Unio</th>
                                 </tr>
                             </thead>
@@ -133,7 +133,7 @@
                                         <td class="text-nowrap">{{ $o->datum_izlaska->isToday() ? 'danas' : ($o->datum_izlaska->isYesterday() ? 'jučer' : $o->datum_izlaska->format('d.m.')) }}</td>
                                         <td>
                                             <a href="{{ route('ovca.detalji', $o->cips) }}" class="fw-semibold text-decoration-none">{{ $o->jeJanje() ? 'Janje' : 'Ovca' }} {{ $o->interni_broj ?: $o->cips }}</a>
-                                            <div class="small text-muted">{{ collect([$o->starostTekst(), $o->stalaRel->naziv ?? null])->filter()->implode(' · ') }}</div>
+                                            <div class="small text-muted">{{ collect([$o->starostTekst(), $o->smjestaj])->filter()->implode(' · ') }}</div>
                                         </td>
                                         <td>{{ $o->uzrok_uginuca_naziv ?? '—' }}</td>
                                         <td>{{ $o->izlazakUnio->name ?? '—' }}</td>

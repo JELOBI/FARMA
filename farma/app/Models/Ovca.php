@@ -80,6 +80,11 @@ class Ovca extends Model
     {
         parent::boot();
 
+        // Vrijeme unosa upisuje aplikacija (Sarajevo), ne MySQL server koji je u drugoj zoni
+        static::creating(function ($model) {
+            $model->created_at ??= now();
+        });
+
         static::saving(function ($model) {
             $model->updated_at = now();
         });
@@ -223,6 +228,24 @@ class Ovca extends Model
         }
 
         return (int) $this->datum_rodjenja->diffInYears($do) . ' god.';
+    }
+
+    /** Štala i tor za prikaz: "Štala 1 · TOR 2". */
+    public function getSmjestajAttribute(): ?string
+    {
+        $dijelovi = array_filter([$this->stalaRel->naziv ?? null, $this->torRel->naziv ?? null]);
+
+        return $dijelovi ? implode(' · ', $dijelovi) : null;
+    }
+
+    /** Težina po rođenju za prikaz: "4,5 kg". */
+    public function getTezinaRodjenjaTekstAttribute(): ?string
+    {
+        if ($this->tezina_po_rodjenju === null || $this->tezina_po_rodjenju === '') {
+            return null;
+        }
+
+        return str_replace('.', ',', rtrim(rtrim(number_format((float) $this->tezina_po_rodjenju, 2, '.', ''), '0'), '.')) . ' kg';
     }
 
     /** Kratak naziv za radnika: "Janje 14 CRVENA" ili broj ovce. */

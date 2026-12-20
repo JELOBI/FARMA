@@ -125,7 +125,7 @@ class OvcaController extends Controller
         }
 
         $stale  = Stala::orderBy('naziv')->get();
-        $torovi = Tor::with('stala')->orderBy('naziv')->get();
+        $torovi = Tor::with('stala')->redom()->get();
 
         $karence = $ovca->jeUStadu() ? $ovca->aktivneKarence() : collect();
 
@@ -559,7 +559,7 @@ class OvcaController extends Controller
             'porijekla'      => Porijeklo::orderBy('naziv')->get(),
             'klasifikacije'  => Klasifikacija::orderBy('naziv')->get(),
             'stale'          => Stala::orderBy('naziv')->get(),
-            'torovi'         => Tor::with('stala')->orderBy('naziv')->get(),
+            'torovi'         => Tor::with('stala')->redom()->get(),
         ];
     }
 }

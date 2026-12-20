@@ -65,7 +65,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Farma je u Sarajevu: datumi (danas/jučer) i vremena unosa idu po sarajevskom vremenu.
+    'timezone' => env('APP_TIMEZONE', 'Europe/Sarajevo'),
 
     /*
     |--------------------------------------------------------------------------

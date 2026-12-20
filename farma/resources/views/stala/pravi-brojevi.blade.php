@@ -31,7 +31,7 @@
                         {{ $o->cips }}<br>
                         Rođeno {{ $o->datum_rodjenja?->format('d.m.Y') ?? '—' }}
                         · majka {{ $o->broj_majke ?: 'nepoznata' }}
-                        · {{ $o->stalaRel->naziv ?? 'bez štale' }}
+                        · {{ $o->smjestaj ?? 'bez štale' }}
                     </div>
                 </div>
                 <button type="button" class="btn btn-success btn-veliko flex-shrink-0 otvori" aria-expanded="{{ old('za') === $o->cips ? 'true' : 'false' }}">Dodijeli broj</button>
