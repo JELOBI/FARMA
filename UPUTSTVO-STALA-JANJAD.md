@@ -21,7 +21,7 @@ Ispod su **Skeniraj ovcu**, **Pravi brojevi** i lista **Danas si unio**.
    - Majka nema broj u aplikaciji? Dodirnite **Nije u bazi** i upišite njen broj.
    - Ne zna se koja je majka? Dodirnite **Nepoznata**.
 2. **Otac**: upišite broj ovna ako se zna. Ako se ne zna, ostavite prazno.
-3. **Koliko janjadi?**: 1, 2, 3 ili 4 (blizanci se upisuju odjednom).
+3. **Koliko janjadi?**: od 1 do 6 (blizanci i više janjadi se upisuju odjednom).
 4. **Za svako janje**: **Muško** ili **Žensko**, pa **Živo** ili **Mrtvo rođeno**.
    Za živo janje dodirnite boju markice i upišite broj sa markice.
 5. **Kada?**: **Danas**, **Jučer** ili **Datum…**. Štala se uzme od majke, a možete je promijeniti.

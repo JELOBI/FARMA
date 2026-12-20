@@ -85,8 +85,8 @@
         {{-- 3. Koliko janjadi --}}
         <section class="stala-kartica">
             <h2>3. Koliko janjadi?</h2>
-            <div class="izbori" style="--kolona: 4">
-                @for($n = 1; $n <= 4; $n++)
+            <div class="izbori" style="--kolona: 3">
+                @for($n = 1; $n <= $maxJanjadi; $n++)
                     <input type="radio" class="btn-check" name="broj" id="broj{{ $n }}" value="{{ $n }}" @checked($broj === $n)>
                     <label class="btn btn-outline-success fs-3" for="broj{{ $n }}">{{ $n }}</label>
                 @endfor
@@ -94,7 +94,7 @@
         </section>
 
         {{-- 4. Svako janje --}}
-        @for($i = 0; $i < 4; $i++)
+        @for($i = 0; $i < $maxJanjadi; $i++)
             @php
                 $spol = old("janjad.$i.spol");
                 $zivo = old("janjad.$i.zivo", '1');
@@ -262,7 +262,7 @@
             k.querySelector('.markica').classList.toggle('d-none', !zivo);
             if (vidljiva && zivo) zivih++;
         });
-        const rijec = broj === 1 ? 'janje' : 'janjeta';
+        const rijec = broj === 1 ? 'janje' : (broj <= 4 ? 'janjeta' : 'janjadi');
         $('sacuvaj').textContent = 'Sačuvaj ' + broj + ' ' + rijec + (zivih < broj ? ' (' + (broj - zivih) + ' mrtvo)' : '');
     }
     forma.querySelectorAll('input[name=broj], input.zivo').forEach(r => r.addEventListener('change', osvjeziJanjad));

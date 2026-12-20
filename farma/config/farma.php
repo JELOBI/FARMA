@@ -51,6 +51,7 @@ return [
     | upisati datum, i boje markica koje se nude (naziv => boja dugmeta).
     */
     'stala_ponisti_sati'  => 24,
+    'stala_max_janjadi'   => 6,
     'stala_unazad_dana'   => 60,
     'boje_markica' => [
         'CRVENA'      => '#c62828',

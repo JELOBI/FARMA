@@ -54,13 +54,15 @@ class StalaController extends Controller
             'boje'      => config('farma.boje_markica'),
             'majka'     => $majka ? OvcaPretraga::opis($majka) : null,
             'unazadDana'=> (int) config('farma.stala_unazad_dana', 60),
+            'maxJanjadi'=> (int) config('farma.stala_max_janjadi', 6),
         ]);
     }
 
     public function janjeSnimi(Request $request)
     {
         $boje = array_keys(config('farma.boje_markica'));
-        $broj = max(1, min(4, (int) $request->input('broj', 1)));
+        $max  = (int) config('farma.stala_max_janjadi', 6);
+        $broj = max(1, min($max, (int) $request->input('broj', 1)));
 
         // Šalju se samo janjad do izabranog broja (skrivene kartice se ignorišu)
         $request->merge(['janjad' => array_slice(array_values((array) $request->input('janjad', [])), 0, $broj)]);
@@ -72,7 +74,7 @@ class StalaController extends Controller
             'otac'           => ['nullable', 'string', 'max:50'],
             'datum'          => ['required', 'date', 'before_or_equal:today', 'after_or_equal:' . $this->najranijiDatum()],
             'stala'          => ['nullable', 'integer', 'exists:stala,id_stala'],
-            'broj'           => ['required', 'integer', 'min:1', 'max:4'],
+            'broj'           => ['required', 'integer', 'min:1', 'max:' . $max],
             'janjad'         => ['required', 'array', 'size:' . $broj],
             'janjad.*.spol'  => ['required', Rule::in(['M', 'Z'])],
             'janjad.*.zivo'  => ['required', Rule::in(['1', '0'])],
@@ -85,6 +87,7 @@ class StalaController extends Controller
             'datum.before_or_equal'     => 'Datum ne može biti u budućnosti.',
             'datum.after_or_equal'      => 'Datum je predaleko u prošlosti — javite farmeru.',
             'janjad.size'               => 'Popunite podatke za svako janje.',
+            'broj.max'                  => 'Najviše ' . $max . ' janjadi odjednom.',
             'stala.exists'              => 'Izaberite štalu.',
             'janjad.*.broj.max'         => 'Broj markice je predug.',
             'janjad.*.spol.required'    => 'Izaberite spol za svako janje.',
@@ -411,7 +414,7 @@ class StalaController extends Controller
         $mrtvih = $n - $zivi->count();
 
         $dijelovi = [
-            $n . ' ' . ($n === 1 ? 'janje' : 'janjeta') . ' (' . $janjad->map(fn ($j) => $j['spol'] === 'M' ? 'M' : 'Ž')->implode(' + ') . ')',
+            $n . ' ' . ($n === 1 ? 'janje' : ($n <= 4 ? 'janjeta' : 'janjadi')) . ' (' . $janjad->map(fn ($j) => $j['spol'] === 'M' ? 'M' : 'Ž')->implode(' + ') . ')',
         ];
         if ($mrtvih) {
             $dijelovi[] = $mrtvih . ' mrtvo rođeno';
