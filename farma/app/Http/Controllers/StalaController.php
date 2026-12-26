@@ -161,7 +161,7 @@ class StalaController extends Controller
                     'stala'          => $stala,
                     'tor'            => $tor,
                     'tezina_po_rodjenju' => isset($j['tezina']) && $j['tezina'] !== '' ? round((float) $j['tezina'], 2) : null,
-                    'chekiraj'       => 0,
+                    'chekiraj'       => 1, // popis: radnik ga je upravo vidio u toj štali
                     'uginuce'        => 0,
                     'unio_id'        => $request->user()->id,
                 ]);

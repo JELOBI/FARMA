@@ -31,7 +31,7 @@ Ispod su **Skeniraj ovcu**, **Pravi brojevi** i lista **Tvoji unosi** (zadnja 24
 6. Dodirnite **Sačuvaj**.
 
 Janje dobija privremeni broj (npr. `JANJE-20270105-003`). Kasnije mu se dodijeli pravi broj
-(vidi dolje). Mrtvo rođena janjad se samo broje i nemaju svoj broj.
+(vidi dolje). U popisu je odmah označeno kao **U štali**, do sljedećeg novog popisa. Mrtvo rođena janjad se samo broje i nemaju svoj broj.
 
 ## Uginuće
 
