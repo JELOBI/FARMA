@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -28,6 +29,15 @@ class AuthController extends Controller
 
         if (Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
             $request->session()->regenerate();
+
+            // Vrati na stranicu s koje je poslan na prijavu, osim ako je njegova uloga ne smije otvoriti
+            foreach ($request->session()->pull('prijava_uloge', []) as $uloga) {
+                if (!RoleMiddleware::dozvoljeno($request->user(), $uloga)) {
+                    $request->session()->forget('url.intended');
+                    break;
+                }
+            }
+
             return redirect()->intended(route('home'));
         }
 
