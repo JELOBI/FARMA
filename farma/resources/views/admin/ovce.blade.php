@@ -2,120 +2,129 @@
 
 @section('title', 'Sve ovce')
 
-@section('content')
-<div class="container-fluid mt-4 mb-5">
+@include('partials._stil-panel')
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="mb-0"><i class="bi bi-list-ul me-2 text-success"></i>Sve ovce</h2>
-        <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-success">
-            <i class="bi bi-bar-chart-line me-1"></i>Dashboard
-        </a>
+@php
+    $dodatni   = collect(['spol', 'tor', 'klasifikacija', 'vrsta', 'status', 'uginuce'])->filter(fn ($p) => request()->filled($p))->count();
+    $uStali    = array_filter(['stala' => request('stala')]);
+    $svi       = $brojevi['sve'] + $izasle;
+    $samoIzasle= !$prikaz && request('uginuce') === '1';
+    $broj      = fn ($n) => number_format($n, 0, ',', '.');
+@endphp
+
+@section('content')
+<div class="container mt-4 mb-5">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h1 class="h2 fw-bold mb-0">Ovce</h1>
+            <div class="text-muted">{{ $broj($ovce->total()) }} u ovom prikazu</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <a href="{{ route('stala.janje') }}" class="btn btn-success"><i class="bi bi-plus-circle me-1"></i>Novo janje</a>
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-success"><i class="bi bi-bar-chart-line me-1"></i>Dashboard</a>
+        </div>
     </div>
 
-    {{-- Filteri --}}
-    <div class="card card-farma mb-4">
-        <div class="card-header">
-            <i class="bi bi-funnel me-2"></i>Filteri
+    {{-- Pretraga i filteri --}}
+    <form method="GET" action="{{ route('admin.ovce') }}" class="mb-3 no-print">
+        @if($prikaz)<input type="hidden" name="prikaz" value="{{ $prikaz }}">@endif
+        <div class="d-flex flex-wrap gap-2">
+            <div class="input-group" style="flex: 1 1 260px; max-width: 460px;">
+                <input type="search" name="cips" class="form-control" placeholder="Broj ili markica…" aria-label="Broj ili markica" value="{{ request('cips') }}">
+                <button type="submit" class="btn btn-success" aria-label="Traži"><i class="bi bi-search"></i></button>
+            </div>
+            <select name="stala" id="filter-stala" class="form-select" style="width: auto;" aria-label="Štala">
+                <option value="">Sve štale</option>
+                @foreach($stale as $st)
+                    <option value="{{ $st->id_stala }}" @selected(request('stala') == $st->id_stala)>{{ $st->naziv }}</option>
+                @endforeach
+            </select>
+            <button type="button" class="btn btn-outline-success" data-bs-toggle="collapse" data-bs-target="#visefiltera" aria-expanded="{{ $dodatni ? 'true' : 'false' }}">
+                <i class="bi bi-sliders me-1"></i>Filteri{{ $dodatni ? ' (' . $dodatni . ')' : '' }}
+            </button>
+            @if($dodatni || $prikaz || request()->filled('cips') || request()->filled('stala'))
+                <a href="{{ route('admin.ovce') }}" class="btn btn-link text-secondary">Očisti</a>
+            @endif
         </div>
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.ovce') }}">
-                <div class="row g-2">
-                    <div class="col-md-2">
-                        <input type="text" name="cips" class="form-control form-control-sm"
-                               placeholder="CIPS..." value="{{ request('cips') }}">
-                    </div>
-                    <div class="col-md-2">
-                        <select name="spol" class="form-select form-select-sm">
-                            <option value="">Svi spolovi</option>
-                            @foreach($spolovi as $s)
-                                <option value="{{ $s->id_spol }}" {{ request('spol') == $s->id_spol ? 'selected' : '' }}>
-                                    {{ $s->naziv }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select name="stala" id="filter-stala" class="form-select form-select-sm">
-                            <option value="">Sve štale</option>
-                            @foreach($stale as $st)
-                                <option value="{{ $st->id_stala }}" {{ request('stala') == $st->id_stala ? 'selected' : '' }}>
-                                    {{ $st->naziv }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select name="tor" id="filter-tor" class="form-select form-select-sm">
-                            <option value="">Svi torovi</option>
-                            @foreach($torovi as $t)
-                                <option value="{{ $t->id_tor }}"
-                                    data-stala="{{ $t->id_stala }}"
-                                    {{ request('tor') == $t->id_tor ? 'selected' : '' }}>
-                                    {{ $t->naziv }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select name="klasifikacija" class="form-select form-select-sm">
-                            <option value="">Sve klasifikacije</option>
-                            @foreach($klasifikacije as $k)
-                                <option value="{{ $k->id_klasifikacija }}" {{ request('klasifikacija') == $k->id_klasifikacija ? 'selected' : '' }}>
-                                    {{ $k->naziv }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select name="vrsta" class="form-select form-select-sm">
-                            <option value="">Sve vrste</option>
-                            @foreach($vrste as $v)
-                                <option value="{{ $v->id_vrsta }}" {{ request('vrsta') == $v->id_vrsta ? 'selected' : '' }}>
-                                    {{ $v->naziv }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select name="status" class="form-select form-select-sm">
-                            <option value="">Svi statusi</option>
-                            @foreach($statusi as $st)
-                                <option value="{{ $st->id_status }}" {{ request('status') == $st->id_status ? 'selected' : '' }}>
-                                    {{ $st->naziv }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <select name="uginuce" class="form-select form-select-sm">
-                            <option value="">Sve (žive + uginule)</option>
-                            <option value="0" {{ request('uginuce') === '0' ? 'selected' : '' }}>Samo žive</option>
-                            <option value="1" {{ request('uginuce') === '1' ? 'selected' : '' }}>Samo uginule</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-success btn-sm w-100">
-                            <i class="bi bi-search me-1"></i>Filtriraj
-                        </button>
-                    </div>
-                    <div class="col-md-2">
-                        <a href="{{ route('admin.ovce') }}" class="btn btn-outline-secondary btn-sm w-100">
-                            <i class="bi bi-x me-1"></i>Resetuj
-                        </a>
-                    </div>
+
+        <div class="collapse {{ $dodatni ? 'show' : '' }}" id="visefiltera">
+            <div class="row g-2 align-items-end mt-1">
+                <div class="col-6 col-md-3 col-xl">
+                    <label class="form-label small mb-1" for="f-spol">Spol</label>
+                    <select name="spol" id="f-spol" class="form-select">
+                        <option value="">Sve</option>
+                        @foreach($spolovi as $x)
+                            <option value="{{ $x->id_spol }}" @selected(request('spol') == $x->id_spol)>{{ $x->naziv }}</option>
+                        @endforeach
+                    </select>
                 </div>
-            </form>
+                <div class="col-6 col-md-3 col-xl">
+                    <label class="form-label small mb-1" for="filter-tor">Tor</label>
+                    <select name="tor" id="filter-tor" class="form-select">
+                        <option value="">Svi torovi</option>
+                        @foreach($torovi as $t)
+                            <option value="{{ $t->id_tor }}" data-stala="{{ $t->id_stala }}" @selected(request('tor') == $t->id_tor)>{{ $t->naziv }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 col-xl">
+                    <label class="form-label small mb-1" for="f-klasifikacija">Klasifikacija</label>
+                    <select name="klasifikacija" id="f-klasifikacija" class="form-select">
+                        <option value="">Sve</option>
+                        @foreach($klasifikacije as $x)
+                            <option value="{{ $x->id_klasifikacija }}" @selected(request('klasifikacija') == $x->id_klasifikacija)>{{ $x->naziv }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 col-xl">
+                    <label class="form-label small mb-1" for="f-vrsta">Vrsta</label>
+                    <select name="vrsta" id="f-vrsta" class="form-select">
+                        <option value="">Sve</option>
+                        @foreach($vrste as $x)
+                            <option value="{{ $x->id_vrsta }}" @selected(request('vrsta') == $x->id_vrsta)>{{ $x->naziv }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 col-xl">
+                    <label class="form-label small mb-1" for="f-status">Status</label>
+                    <select name="status" id="f-status" class="form-select">
+                        <option value="">Sve</option>
+                        @foreach($statusi as $x)
+                            <option value="{{ $x->id_status }}" @selected(request('status') == $x->id_status)>{{ $x->naziv }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @unless($prikaz)
+                    <div class="col-6 col-md-3 col-xl">
+                        <label class="form-label small mb-1" for="f-uginuce">Stanje</label>
+                        <select name="uginuce" id="f-uginuce" class="form-select">
+                            <option value="">Sve</option>
+                            <option value="0" @selected(request('uginuce') === '0')>U stadu</option>
+                            <option value="1" @selected(request('uginuce') === '1')>Izašle iz stada</option>
+                        </select>
+                    </div>
+                @endunless
+                <div class="col-auto"><button type="submit" class="btn btn-success">Prikaži</button></div>
+            </div>
         </div>
+    </form>
+
+    {{-- Brzi prikazi --}}
+    <div class="d-flex flex-wrap gap-2 mb-3 no-print" role="group" aria-label="Prikaz">
+        <a class="brza {{ !$prikaz && !$samoIzasle ? 'izabrana' : '' }}" href="{{ route('admin.ovce', $uStali) }}">Svi zapisi <b>{{ $broj($svi) }}</b></a>
+        @foreach(\App\Support\StadoPrikaz::PRIKAZI as $kljuc => $natpis)
+            @if($brojevi[$kljuc] || $kljuc === $prikaz)
+                <a class="brza {{ $kljuc === $prikaz ? 'izabrana' : '' }}" href="{{ route('admin.ovce', ['prikaz' => $kljuc] + $uStali) }}">{{ $kljuc === 'sve' ? 'U stadu' : $natpis }} <b>{{ $broj($brojevi[$kljuc]) }}</b></a>
+            @endif
+        @endforeach
+        <a class="brza {{ $samoIzasle ? 'izabrana' : '' }}" href="{{ route('admin.ovce', ['uginuce' => 1] + $uStali) }}">Izašle iz stada <b>{{ $broj($izasle) }}</b></a>
     </div>
 
     {{-- Tabela ovaca --}}
-    <div class="card card-farma">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span><i class="bi bi-table me-2"></i>Lista ovaca</span>
-            <div class="d-flex align-items-center gap-3">
-                <small class="text-white-50"><i class="bi bi-pencil-square me-1"></i>Kliknite red pa ćeliju za uređivanje</small>
-                <span class="badge bg-light text-dark">Ukupno: {{ $ovce->total() }}</span>
-            </div>
+    <section class="panel">
+        <div class="panel-naslov">
+            <span class="small text-muted"><i class="bi bi-pencil-square me-1"></i>Za brzu izmjenu klikni red, pa polje. Za više ovaca odjednom označi kvačice.</span>
         </div>
         {{-- Bulk edit toolbar --}}
         <div id="bulk-toolbar" class="d-none px-3 py-2 border-bottom bg-light">
@@ -183,43 +192,33 @@
                 </button>
             </div>
         </div>
-        <div class="card-body p-0">
-            @if($ovce->isEmpty())
-                <div class="text-center text-muted py-5">
-                    <i class="bi bi-search" style="font-size: 3rem; opacity: 0.2;"></i>
-                    <p class="mt-3">Nema rezultata za odabrane filtere.</p>
-                </div>
-            @else
-            <div class="table-responsive">
-                <table class="table table-hover table-sm mb-0 align-middle" id="ovce-table">
-                    <thead class="table-dark">
+        <table class="table table-hover mb-0 align-middle lista-ovaca" id="ovce-table">
+                    <thead>
                         <tr>
                             <th class="text-center" style="width:36px">
-                                <input type="checkbox" id="select-all" class="form-check-input mt-0" title="Odaberi sve">
+                                <input type="checkbox" id="select-all" class="form-check-input mt-0" aria-label="Odaberi sve" title="Odaberi sve">
                             </th>
-                            <th>CIPS</th>
+                            <th scope="col">Broj</th>
                             <th class="d-none">Red. br.</th>
-                            <th class="d-none">Int. br.</th>
-                            <th>Spol</th>
+                            <th scope="col">Markica</th>
+                            <th scope="col">Spol</th>
                             <th class="d-none">Vrsta</th>
-                            <th>Klasifikacija</th>
-                            <th>Štala</th>
-                            <th>Tor</th>
-                            <th>Status</th>
-                            <th>Stanje</th>
-                            <th title="U štali?">U štali</th>
-                            <th></th>
+                            <th scope="col">Klasifikacija</th>
+                            <th scope="col">Štala</th>
+                            <th scope="col">Tor</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Stanje</th>
+                            <th scope="col">Popis</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($ovce as $ovca)
-                        <tr class="{{ $ovca->uginuce ? 'table-secondary text-muted' : '' }}" data-cips="{{ $ovca->cips }}">
+                        @forelse($ovce as $ovca)
+                        <tr class="{{ $ovca->uginuce ? 'izasla' : '' }}" data-cips="{{ $ovca->cips }}">
                             <td class="text-center" onclick="event.stopPropagation()">
                                 <input type="checkbox" class="form-check-input mt-0 row-checkbox" value="{{ $ovca->cips }}">
                             </td>
-                            <td>
-                                <a href="{{ route('ovca.detalji', $ovca->cips) }}"
-                                   class="fw-bold text-decoration-none text-success">
+                            <td class="glavna">
+                                <a href="{{ route('ovca.detalji', $ovca->cips) }}" class="veza-zelena">
                                     {{ $ovca->cips }}
                                 </a>
                             </td>
@@ -227,11 +226,11 @@
                                 data-value="{{ $ovca->redni_broj }}">
                                 <span class="cell-display">{{ $ovca->redni_broj ?? '—' }}</span>
                             </td>
-                            <td class="d-none editable-cell editable-text" data-field="interni_broj"
+                            <td class="editable-cell editable-text" data-naziv="Markica" data-field="interni_broj"
                                 data-value="{{ $ovca->interni_broj }}">
                                 <span class="cell-display">{{ $ovca->interni_broj ?? '—' }}</span>
                             </td>
-                            <td class="editable-cell editable-select" data-field="spol"
+                            <td class="editable-cell editable-select" data-naziv="Spol" data-field="spol"
                                 data-value="{{ $ovca->spol }}">
                                 <span class="cell-display">{{ $ovca->spolRel->naziv ?? '—' }}</span>
                             </td>
@@ -239,67 +238,57 @@
                                 data-value="{{ $ovca->vrsta }}">
                                 <span class="cell-display">{{ $ovca->vrstaRel->naziv ?? '—' }}</span>
                             </td>
-                            <td class="editable-cell editable-select" data-field="klasifikacija"
+                            <td class="editable-cell editable-select" data-naziv="Klasifikacija" data-field="klasifikacija"
                                 data-value="{{ $ovca->klasifikacija }}">
                                 <span class="cell-display">{{ $ovca->klasifikacijaRel->naziv ?? '—' }}</span>
                             </td>
-                            <td class="editable-cell editable-select" data-field="stala"
+                            <td class="editable-cell editable-select" data-naziv="Štala" data-field="stala"
                                 data-value="{{ $ovca->stala }}">
                                 <span class="cell-display">{{ $ovca->stalaRel->naziv ?? '—' }}</span>
                             </td>
-                            <td class="editable-cell editable-select" data-field="tor"
+                            <td class="editable-cell editable-select" data-naziv="Tor" data-field="tor"
                                 data-value="{{ $ovca->tor }}">
                                 <span class="cell-display">{{ $ovca->torRel->naziv ?? '—' }}</span>
                             </td>
-                            <td class="editable-cell editable-select" data-field="status"
+                            <td class="editable-cell editable-select" data-naziv="Status" data-field="status"
                                 data-value="{{ $ovca->status }}">
                                 <span class="cell-display">
                                     @if($ovca->statusRel)
-                                        <span class="badge bg-secondary small">{{ $ovca->statusRel->naziv }}</span>
+                                        <span class="oznaka">{{ $ovca->statusRel->naziv }}</span>
                                     @else
                                         —
                                     @endif
                                 </span>
                             </td>
-                            <td>
+                            <td class="stanje">
                                 @if($ovca->uginuce)
-                                    <span class="badge badge-uginula"><i class="bi bi-x-circle me-1"></i>{{ $ovca->razlog_izlaska_naziv }}</span>
+                                    <span class="oznaka oznaka-crvena">{{ $ovca->razlog_izlaska_naziv }}</span>
                                 @else
-                                    <span class="badge badge-ziva"><i class="bi bi-check-circle me-1"></i>Živa</span>
+                                    <span class="oznaka oznaka-zelena">Živa</span>
                                 @endif
                             </td>
                             <td class="text-center">
                                 <button type="button"
-                                    class="btn btn-sm chekiraj-toggle {{ $ovca->chekiraj ? 'btn-success' : 'btn-outline-secondary' }}"
+                                    class="btn btn-sm chekiraj-toggle {{ $ovca->chekiraj === 1 ? 'btn-success' : 'btn-outline-secondary' }}"
                                     data-cips="{{ $ovca->cips }}"
-                                    data-value="{{ $ovca->chekiraj ? 1 : 0 }}"
-                                    title="{{ $ovca->chekiraj ? 'U štali — kliknite da uklonite' : 'Nije u štali — kliknite da označite' }}">
-                                    <i class="bi {{ $ovca->chekiraj ? 'bi-house-check-fill' : 'bi-house' }}"></i>
+                                    data-value="{{ $ovca->chekiraj === 1 ? 1 : 0 }}"
+                                    title="{{ $ovca->chekiraj === 1 ? 'U štali — kliknite da uklonite' : ($ovca->chekiraj === 2 ? 'Na popisu nije u štali — kliknite da označite da jeste' : 'Nije provjerena — kliknite da označite da je u štali') }}">
+                                    <i class="bi {{ $ovca->chekiraj === 1 ? 'bi-house-check-fill' : ($ovca->chekiraj === 2 ? 'bi-house-x text-danger' : 'bi-house') }}"></i>
                                 </button>
                             </td>
-                            <td>
-                                <a href="{{ route('ovca.detalji', $ovca->cips) }}"
-                                   class="btn btn-sm btn-outline-success">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                            </td>
                         </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="12" class="text-center text-muted py-4">Nema životinja za ovaj izbor.</td></tr>
+                        @endforelse
                     </tbody>
-                </table>
-            </div>
-            @endif
-        </div>
-        @if($ovce->hasPages())
-        <div class="card-footer bg-white">
-            {{ $ovce->links() }}
-        </div>
-        @endif
-    </div>
+        </table>
+    </section>
+    <div class="mt-3 no-print">{{ $ovce->links('pagination::bootstrap-5') }}</div>
 
 </div>
 
 <style>
+#ovce-table tr.izasla td { color: #6b756f; }
 /* Rows are clickable to activate */
 #ovce-table tbody tr {
     cursor: pointer;
@@ -452,7 +441,12 @@ tr.row-active .editable-cell.editable-select {
         input.focus();
         input.select();
 
+        // Uklanjanje polja okida 'blur', pa se završetak smije obraditi samo jednom
+        let zavrseno = false;
+
         function commit() {
+            if (zavrseno) return;
+            zavrseno = true;
             const newVal = input.value.trim();
             input.remove();
             display.style.display = '';
@@ -466,7 +460,7 @@ tr.row-active .editable-cell.editable-select {
         input.addEventListener('blur', commit);
         input.addEventListener('keydown', e => {
             if (e.key === 'Enter') { e.preventDefault(); commit(); }
-            if (e.key === 'Escape') { input.remove(); display.style.display = ''; }
+            if (e.key === 'Escape') { zavrseno = true; input.remove(); display.style.display = ''; }
         });
     }
 
@@ -510,7 +504,12 @@ tr.row-active .editable-cell.editable-select {
         cell.appendChild(select);
         select.focus();
 
+        // Uklanjanje polja okida 'blur', pa se završetak smije obraditi samo jednom
+        let zavrseno = false;
+
         function commit() {
+            if (zavrseno) return;
+            zavrseno = true;
             const newVal = select.value;
             const newLabel = newVal ? select.options[select.selectedIndex].textContent : '—';
             select.remove();
@@ -518,7 +517,7 @@ tr.row-active .editable-cell.editable-select {
             if (newVal !== currentValue) {
                 cell.dataset.value = newVal;
                 if (field === 'status' && newVal) {
-                    display.innerHTML = '<span class="badge bg-secondary small">' + newLabel + '</span>';
+                    display.innerHTML = '<span class="oznaka">' + newLabel + '</span>';
                 } else {
                     display.textContent = newLabel;
                 }
@@ -538,7 +537,7 @@ tr.row-active .editable-cell.editable-select {
         select.addEventListener('change', commit);
         select.addEventListener('blur', commit);
         select.addEventListener('keydown', e => {
-            if (e.key === 'Escape') { select.remove(); display.style.display = ''; }
+            if (e.key === 'Escape') { zavrseno = true; select.remove(); display.style.display = ''; }
         });
     }
 
@@ -574,7 +573,7 @@ tr.row-active .editable-cell.editable-select {
             } else {
                 btn.classList.replace('btn-success', 'btn-outline-secondary');
                 btn.querySelector('i').className = 'bi bi-house';
-                btn.title = 'Nije u štali — kliknite da označite';
+                btn.title = 'Nije provjerena — kliknite da označite da je u štali';
             }
 
             try {
@@ -681,13 +680,13 @@ tr.row-active .editable-cell.editable-select {
             if (!row) return;
 
             if (field === 'uginuce') {
-                const td = row.querySelector('td:nth-child(11)');
+                const td = row.querySelector('td.stanje');
                 if (td) {
                     td.innerHTML = value === '1'
-                        ? '<span class="badge badge-uginula"><i class="bi bi-x-circle me-1"></i>Uginula</span>'
-                        : '<span class="badge badge-ziva"><i class="bi bi-check-circle me-1"></i>Živa</span>';
+                        ? '<span class="oznaka oznaka-crvena">Uginuće</span>'
+                        : '<span class="oznaka oznaka-zelena">Živa</span>';
                 }
-                row.className = value === '1' ? 'table-secondary text-muted' : '';
+                row.className = value === '1' ? 'izasla' : '';
             } else if (field === 'chekiraj') {
                 const b = row.querySelector('.chekiraj-toggle');
                 if (b) {
@@ -699,7 +698,7 @@ tr.row-active .editable-cell.editable-select {
                     } else {
                         b.classList.replace('btn-success', 'btn-outline-secondary');
                         b.querySelector('i').className = 'bi bi-house';
-                        b.title = 'Nije u štali — kliknite da označite';
+                        b.title = 'Nije provjerena — kliknite da označite da je u štali';
                     }
                 }
             } else {
@@ -708,7 +707,7 @@ tr.row-active .editable-cell.editable-select {
                     cell.dataset.value = value;
                     const display = cell.querySelector('.cell-display');
                     if (field === 'status') {
-                        display.innerHTML = `<span class="badge bg-secondary small">${label}</span>`;
+                        display.innerHTML = `<span class="oznaka">${label}</span>`;
                     } else {
                         display.textContent = label;
                     }
@@ -790,7 +789,7 @@ tr.row-active .editable-cell.editable-select {
                     if (cell) {
                         cell.dataset.value = data.status_id;
                         cell.querySelector('.cell-display').innerHTML =
-                            `<span class="badge bg-secondary small">${data.status_naziv}</span>`;
+                            `<span class="oznaka">${data.status_naziv}</span>`;
                     }
                 });
             }
@@ -844,7 +843,7 @@ tr.row-active .editable-cell.editable-select {
                     if (cell) {
                         cell.dataset.value = data.status_id;
                         cell.querySelector('.cell-display').innerHTML =
-                            `<span class="badge bg-secondary small">${data.status_naziv}</span>`;
+                            `<span class="oznaka">${data.status_naziv}</span>`;
                     }
                 });
             }

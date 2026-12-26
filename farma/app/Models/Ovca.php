@@ -265,7 +265,8 @@ class Ovca extends Model
         return self::kgTekst($this->tezina_uginuca);
     }
 
-    private static function kgTekst($kg): ?string
+    /** Kilogrami za prikaz: "4,5 kg" (ili null ako nije upisano). */
+    public static function kgTekst($kg): ?string
     {
         if ($kg === null || $kg === '') {
             return null;

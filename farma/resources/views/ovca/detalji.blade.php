@@ -2,131 +2,123 @@
 
 @section('title', 'Ovca: ' . $ovca->cips)
 
+@include('partials._stil-panel')
+@push('styles')
+<style>
+    .brojka { background: #fff; border: 1px solid #d5dfd9; border-radius: 10px; padding: 8px 14px; min-width: 104px; }
+    .brojka span { display: block; font-size: .82rem; color: #5b6660; }
+    .brojka b { font-size: 1.15rem; white-space: nowrap; }
+    .red { display: flex; justify-content: space-between; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #e6ebe8; }
+    .red:last-child { border-bottom: 0; }
+    .red .desno { text-align: right; flex: none; max-width: 50%; }
+    .podaci { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0; }
+    .podaci dt { font-size: .82rem; font-weight: 500; color: #5b6660; }
+    .podaci dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .podaci .siroko { grid-column: 1 / -1; }
+</style>
+@endpush
+
+@php
+    $korisnik = auth()->user();
+    $farmer   = $korisnik->isFarmer();
+    $uredi    = $farmer && !$ovca->uginuce;
+    $jeMusko  = $ovca->spol && $ovca->spol === \App\Support\Sifarnik::spolId('M');
+    $zadnjeMj = $mjerenja->last();
+    $tezina   = $zadnjeMj ? \App\Models\Ovca::kgTekst($zadnjeMj->tezina) : $ovca->tezina_rodjenja_tekst;
+    $nazad    = $korisnik->isAdmin() ? route('admin.ovce') : ($farmer ? route('pregled.stado') : route('ovca.pretraga'));
+
+    $osnovno = [
+        'Spol'                => $ovca->spolRel?->naziv,
+        'Datum rođenja'       => $ovca->datum_rodjenja?->format('d.m.Y'),
+        'Težina pri rođenju'  => $ovca->tezina_rodjenja_tekst,
+        'Vrsta'               => $ovca->vrstaRel?->naziv,
+        'Klasifikacija'       => $ovca->klasifikacijaRel?->naziv,
+        'Status'              => $ovca->statusRel?->naziv,
+        'Grupa'               => $ovca->grupaRel?->naziv,
+        'Porijeklo'           => $ovca->porijekloRel?->naziv,
+        'Markica'             => $ovca->interni_broj,
+        'Redni broj'          => $ovca->redni_broj,
+    ];
+    if (!$jeMusko) {
+        $osnovno['Broj janjenja']   = $ovca->broj_janjenja;
+        $osnovno['Zadnje janjenje'] = $ovca->datumi_janjenja?->format('d.m.Y');
+    }
+    [$upisano, $nijeUpisano] = collect($osnovno)->partition(fn ($v) => $v !== null && $v !== '');
+@endphp
+
 @section('content')
 <div class="container mt-4 mb-5">
 
-    {{-- Breadcrumb --}}
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('ovca.pretraga') }}">Pretraga</a></li>
-            <li class="breadcrumb-item active">Ovca {{ $ovca->cips }}</li>
-        </ol>
-    </nav>
-
-    {{-- Header ovce --}}
-    <div class="card card-farma mb-4">
-        <div class="card-header d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2">
-            {{-- Lijeva strana: CIPS + badge-ovi --}}
-            <div class="d-flex align-items-center flex-wrap gap-1">
-                <i class="bi bi-tag-fill me-1"></i>
-                <strong>{{ $ovca->cips }}</strong>
-                @if($ovca->uginuce)
-                    <span class="badge badge-uginula"><i class="bi bi-x-circle me-1"></i>{{ $ovca->oznaka_izlaska }}</span>
-                @else
-                    <span class="badge badge-ziva"><i class="bi bi-check-circle me-1"></i>ŽIVA</span>
-                @endif
-                {{-- Chekiraj status badge --}}
-                <span id="chekirajBadge" class="badge
-                    @if($ovca->chekiraj == 1) bg-success
-                    @elseif($ovca->chekiraj == 2) bg-danger
-                    @else d-none
-                    @endif">
-                    @if($ovca->chekiraj == 1)<i class="bi bi-check-lg me-1"></i>U štali
-                    @elseif($ovca->chekiraj == 2)<i class="bi bi-x-lg me-1"></i>Nije u štali
+    {{-- Nazad i akcije --}}
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+        <a href="{{ $nazad }}" class="text-secondary text-decoration-none"><i class="bi bi-arrow-left me-1"></i>{{ $farmer ? 'Ovce' : 'Pretraga' }}</a>
+        <div class="d-flex flex-wrap gap-2">
+            @if($uredi)
+                <a href="{{ route('ovca.izmijeni.forma', $ovca->cips) }}" class="btn btn-outline-success"><i class="bi bi-pencil me-1"></i>Izmijeni</a>
+            @endif
+            <a href="{{ route('ovca.karton', $ovca->cips) }}" class="btn btn-outline-success" target="_blank"><i class="bi bi-file-pdf me-1"></i>PDF</a>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Više</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    @if($farmer)
+                        <li>
+                            <a class="dropdown-item" href="{{ route('ovca.promijeni.cips.forma', $ovca->cips) }}">
+                                <i class="bi bi-arrow-repeat me-2"></i>{{ $ovca->imaPrivremeniBroj() ? 'Zamijeni privremeni broj' : 'Promijeni broj (CIPS)' }}
+                            </a>
+                        </li>
                     @endif
-                </span>
-            </div>
-
-            {{-- Desna strana: akcijska dugmad --}}
-            <div class="d-flex flex-wrap gap-1 align-items-center">
-                @if(!$ovca->uginuce)
-                    <a href="{{ route('ovca.izmijeni.forma', $ovca->cips) }}"
-                       class="btn btn-sm btn-warning" title="Izmijeni podatke">
-                        <i class="bi bi-pencil"></i>
-                        <span class="d-none d-md-inline ms-1">Izmijeni</span>
-                    </a>
-                @endif
-
-                {{-- Chekiraj / popis dugmad --}}
-                @if(!$ovca->uginuce)
-                <div class="btn-group btn-group-sm" role="group" id="btnGroupChekiraj">
-                    <button type="button"
-                            class="btn btn-outline-light btn-chekiraj-detalji {{ $ovca->chekiraj == 1 ? 'active' : '' }}"
-                            data-cips="{{ $ovca->cips }}" data-status="1"
-                            title="U štali — ovca je prebrojana">
-                        <i class="bi bi-check-lg"></i>
-                        <span class="d-none d-md-inline ms-1">U štali</span>
-                    </button>
-                    <button type="button"
-                            class="btn btn-outline-light btn-chekiraj-detalji {{ $ovca->chekiraj == 2 ? 'active' : '' }}"
-                            data-cips="{{ $ovca->cips }}" data-status="2"
-                            title="Nije u štali">
-                        <i class="bi bi-x-lg"></i>
-                        <span class="d-none d-md-inline ms-1">Nema je</span>
-                    </button>
-                    <button type="button"
-                            class="btn btn-outline-light btn-chekiraj-detalji {{ $ovca->chekiraj == 0 ? 'active' : '' }}"
-                            data-cips="{{ $ovca->cips }}" data-status="0"
-                            title="Poništi oznaku">
-                        <i class="bi bi-dash"></i>
-                    </button>
-                </div>
-                @endif
-
-                <a href="{{ route('ovca.karton', $ovca->cips) }}"
-                   class="btn btn-sm btn-outline-light" target="_blank" title="PDF Karton">
-                    <i class="bi bi-file-pdf"></i>
-                    <span class="d-none d-md-inline ms-1">PDF</span>
-                </a>
-
-                {{-- Dropdown za rijetke akcije --}}
-                <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button"
-                            data-bs-toggle="dropdown" title="Više opcija (RFID, CIPS, izlazak iz stada)">
-                        <i class="bi bi-three-dots-vertical"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        @if(str_starts_with($ovca->cips, 'JANJE-'))
+                    <li>
+                        <a class="dropdown-item" href="{{ route('rfid.povezi.forma', ['cips' => $ovca->cips]) }}">
+                            <i class="bi bi-broadcast me-2"></i>{{ $ovca->RFID ? 'Zamijeni RFID markicu' : 'Poveži RFID markicu' }}
+                        </a>
+                    </li>
+                    @if($farmer)
+                        <li><hr class="dropdown-divider"></li>
+                        @if(!$ovca->uginuce)
                             <li>
-                                <a class="dropdown-item" href="{{ route('ovca.promijeni.cips.forma', $ovca->cips) }}">
-                                    <i class="bi bi-arrow-repeat me-2 text-primary"></i>Zamijeni privremeni CIPS
-                                </a>
+                                <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#modalIzlazak">
+                                    <i class="bi bi-box-arrow-right me-2"></i>Izlazak iz stada (uginuće, prodaja…)
+                                </button>
                             </li>
                         @else
                             <li>
-                                <a class="dropdown-item" href="{{ route('ovca.promijeni.cips.forma', $ovca->cips) }}">
-                                    <i class="bi bi-arrow-repeat me-2"></i>Promijeni CIPS
-                                </a>
+                                <form method="POST" action="{{ route('ovca.vrati', $ovca->cips) }}"
+                                      onsubmit="return confirm('Vratiti ovcu u stado (poništiti izlazak)?')">
+                                    @csrf
+                                    <button type="submit" class="dropdown-item"><i class="bi bi-arrow-return-left me-2"></i>Vrati u stado (greška)</button>
+                                </form>
                             </li>
                         @endif
-                        <li>
-                            <a class="dropdown-item" href="{{ route('rfid.povezi.forma', ['cips' => $ovca->cips]) }}">
-                                <i class="bi bi-broadcast me-2"></i>{{ $ovca->RFID ? 'Zamijeni RFID markicu' : 'Poveži RFID markicu' }}
-                            </a>
-                        </li>
-                        @if(auth()->user()->isFarmer())
-                            <li><hr class="dropdown-divider"></li>
-                            @if(!$ovca->uginuce)
-                                <li>
-                                    <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#modalIzlazak">
-                                        <i class="bi bi-box-arrow-right me-2"></i>Izlazak iz stada (uginuće, prodaja…)
-                                    </button>
-                                </li>
-                            @else
-                                <li>
-                                    <form method="POST" action="{{ route('ovca.vrati', $ovca->cips) }}"
-                                          onsubmit="return confirm('Vratiti ovcu u stado (poništiti izlazak)?')">
-                                        @csrf
-                                        <button type="submit" class="dropdown-item">
-                                            <i class="bi bi-arrow-return-left me-2"></i>Vrati u stado (greška)
-                                        </button>
-                                    </form>
-                                </li>
-                            @endif
-                        @endif
-                    </ul>
-                </div>
+                    @endif
+                </ul>
             </div>
+        </div>
+    </div>
+
+    {{-- Zaglavlje --}}
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <div>
+            <h1 class="h2 fw-bold mb-1" style="overflow-wrap: anywhere;">{{ $ovca->cips }}</h1>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                @if($ovca->uginuce)
+                    <span class="oznaka oznaka-crvena">{{ $ovca->razlog_izlaska_naziv }}</span>
+                @else
+                    <span class="oznaka oznaka-zelena">Živa</span>
+                @endif
+                @if($ovca->interni_broj)<span class="oznaka">Markica {{ $ovca->interni_broj }}</span>@endif
+                @if($ovca->statusRel)<span class="oznaka">{{ $ovca->statusRel->naziv }}</span>@endif
+                @if($ovca->imaPrivremeniBroj() && !$ovca->uginuce)<span class="oznaka oznaka-zuta">Čeka pravi broj</span>@endif
+                @if(!$ovca->uginuce && !$ovca->stalaRel)<span class="oznaka oznaka-zuta">Bez štale</span>@endif
+                @if($karence->isNotEmpty())<span class="oznaka oznaka-crvena">U karenci</span>@endif
+                @unless($ovca->uginuce)
+                    <span id="chekirajBadge" class="badge {{ $ovca->chekiraj === 1 ? 'bg-success' : ($ovca->chekiraj === 2 ? 'bg-danger' : 'd-none') }}">@if($ovca->chekiraj === 1)<i class="bi bi-check-lg me-1"></i>U štali @elseif($ovca->chekiraj === 2)<i class="bi bi-x-lg me-1"></i>Nije u štali @endif</span>
+                @endunless
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <div class="brojka"><span>Starost</span><b>{{ $ovca->starostTekst() ?: '—' }}</b></div>
+            <div class="brojka"><span>{{ $zadnjeMj || !$tezina ? 'Zadnja težina' : 'Težina pri rođenju' }}</span><b>{{ $tezina ?? '—' }}</b></div>
+            <div class="brojka"><span>Potomaka</span><b>{{ $potomci->count() ?: '—' }}</b></div>
         </div>
     </div>
 
@@ -147,468 +139,236 @@
 
     @if($ovca->uginuce)
         <div class="alert alert-secondary">
-            <i class="bi bi-box-arrow-right me-1"></i>
-            <strong>Izašla iz stada:</strong> {{ $ovca->razlog_izlaska_naziv }}
-            @if($ovca->datum_izlaska) — {{ $ovca->datum_izlaska->format('d.m.Y') }} @endif
-            @if($ovca->tezina_uginuca_tekst) · {{ $ovca->tezina_uginuca_tekst }} @endif
-            @if($ovca->napomena_izlaska) <span class="text-muted">({{ $ovca->napomena_izlaska }})</span> @endif
+            <strong>Izašla iz stada:</strong>
+            {{ collect([$ovca->razlog_izlaska_naziv, $ovca->datum_izlaska?->format('d.m.Y'), $ovca->uzrok_uginuca_naziv, $ovca->tezina_uginuca_tekst, $ovca->napomena_izlaska])->filter()->implode(' · ') }}
         </div>
     @endif
 
     <div class="row g-4">
 
-        {{-- Osnovni podaci --}}
-        <div class="col-lg-6">
-            <div class="card card-farma h-100">
-                <div class="card-header">
-                    <i class="bi bi-info-circle me-2"></i>Osnovni podaci
-                </div>
-                <div class="card-body">
-                    <table class="table table-sm table-borderless mb-0">
-                        <tbody>
-                            <tr>
-                                <th class="text-muted w-50">Redni broj</th>
-                                <td>{{ $ovca->redni_broj ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Interni broj</th>
-                                <td>{{ $ovca->interni_broj ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">RFID</th>
-                                <td>
-                                    @if($ovca->RFID)
-                                        <span class="font-monospace">{{ $ovca->rfid_formatiran }}</span>
-                                        @if(auth()->user()->isFarmer())
-                                            <form method="POST" action="{{ route('ovca.rfid.ukloni', $ovca->cips) }}" class="d-inline"
-                                                  onsubmit="return confirm('Ukloniti RFID markicu sa ove ovce?')">
-                                                @csrf
-                                                <button class="btn btn-link btn-sm text-danger p-0 ms-2" title="Ukloni markicu"><i class="bi bi-x-circle"></i></button>
-                                            </form>
-                                        @endif
-                                    @else
-                                        <a href="{{ route('rfid.povezi.forma', ['cips' => $ovca->cips]) }}" class="btn btn-sm btn-outline-success py-0">
-                                            <i class="bi bi-broadcast me-1"></i>Poveži markicu
-                                        </a>
-                                    @endif
-                                </td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Spol</th>
-                                <td>{{ $ovca->spolRel->naziv ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Datum rođenja</th>
-                                <td>{{ $ovca->datum_rodjenja ? $ovca->datum_rodjenja->format('d.m.Y') : '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Težina po rođenju</th>
-                                <td>{{ $ovca->tezina_po_rodjenju ? $ovca->tezina_po_rodjenju . ' kg' : '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Broj oca</th>
-                                <td>{{ $ovca->broj_oca ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Broj majke</th>
-                                <td>{{ $ovca->broj_majke ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Broj janjenja</th>
-                                <td>{{ $ovca->broj_janjenja ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Datum janjenja</th>
-                                <td>{{ $ovca->datumi_janjenja ? $ovca->datumi_janjenja->format('d.m.Y') : '—' }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+        {{-- Lijevo: događaji --}}
+        <div class="col-lg-8 d-flex flex-column gap-3">
 
-        {{-- Klasifikacija i smještaj --}}
-        <div class="col-lg-6">
-            <div class="card card-farma h-100">
-                <div class="card-header">
-                    <i class="bi bi-diagram-3 me-2"></i>Klasifikacija i smještaj
-                </div>
-                <div class="card-body">
-                    <table class="table table-sm table-borderless mb-0">
-                        <tbody>
-                            <tr>
-                                <th class="text-muted w-50">Vrsta</th>
-                                <td>{{ $ovca->vrstaRel->naziv ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Grupa</th>
-                                <td>{{ $ovca->grupaRel->naziv ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Klasifikacija</th>
-                                <td>{{ $ovca->klasifikacijaRel->naziv ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Status</th>
-                                <td>
-                                    @if($ovca->statusRel)
-                                        <span class="badge bg-secondary">{{ $ovca->statusRel->naziv }}</span>
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Porijeklo</th>
-                                <td>{{ $ovca->porijekloRel->naziv ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Štala</th>
-                                <td>{{ $ovca->stalaRel->naziv ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Tor</th>
-                                <td>{{ $ovca->torRel->naziv ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Zabilješka</th>
-                                <td>{{ $ovca->zabiljeska ?? '—' }}</td>
-                            </tr>
-                            <tr>
-                                <th class="text-muted">Zadnja izmjena</th>
-                                <td>{{ $ovca->updated_at ? $ovca->updated_at->format('d.m.Y H:i') : '—' }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        {{-- Evidencija lijekova --}}
-        <div class="col-12">
-            <div class="card card-farma">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-capsule me-2"></i>Evidencija lijekova</span>
+            <section class="panel">
+                <div class="panel-naslov">
+                    <h2>Lijekovi <span class="text-muted fw-normal">({{ $lijekovi_primjena->count() }})</span></h2>
                     @if(!$ovca->uginuce)
-                        <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalLijek">
-                            <i class="bi bi-plus-circle me-1"></i>Daj lijek
-                        </button>
+                        <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalLijek"><i class="bi bi-plus-lg me-1"></i>Daj lijek</button>
                     @endif
                 </div>
-                <div class="card-body p-0">
-                    @if($lijekovi_primjena->isEmpty())
-                        <div class="text-center text-muted py-4">
-                            <i class="bi bi-capsule" style="font-size: 2rem; opacity: 0.3;"></i>
-                            <p class="mt-2 mb-0">Nema evidencije o primjeni lijekova.</p>
+                @forelse($lijekovi_primjena as $primjena)
+                    <div class="red {{ $loop->index >= 5 ? 'visak d-none' : '' }}">
+                        <div>
+                            <b>{{ $primjena->lijek->naziv ?? '—' }}</b>
+                            @if($primjena->napomena)<div class="small text-muted">{{ $primjena->napomena }}</div>@endif
                         </div>
-                    @else
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Datum</th>
-                                        <th>Lijek</th>
-                                        <th>Doza</th>
-                                        <th>Napomena</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($lijekovi_primjena as $primjena)
-                                    <tr>
-                                        <td>{{ $primjena->datum->format('d.m.Y') }}</td>
-                                        <td><strong>{{ $primjena->lijek->naziv ?? '—' }}</strong></td>
-                                        <td>{{ $primjena->doza ?? '—' }}</td>
-                                        <td class="text-muted">{{ $primjena->napomena ?? '—' }}</td>
-                                    </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
+                        <div class="desno">{{ $primjena->datum->format('d.m.Y') }}<div class="small text-muted">{{ $primjena->doza }}</div></div>
+                    </div>
+                @empty
+                    <div class="panel-prazno">Nije dat nijedan lijek.</div>
+                @endforelse
+                @include('ovca._prikazi-sve', ['ukupno' => $lijekovi_primjena->count()])
+            </section>
+
+            @if(!$jeMusko || $janjenja->isNotEmpty())
+            <section class="panel">
+                <div class="panel-naslov">
+                    <h2>Janjenja <span class="text-muted fw-normal">({{ $janjenja->count() }})</span></h2>
+                    @if($uredi)
+                        <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalJanjenje"><i class="bi bi-plus-lg me-1"></i>Dodaj</button>
                     @endif
                 </div>
-            </div>
+                @forelse($janjenja as $j)
+                    <div class="red {{ $loop->index >= 5 ? 'visak d-none' : '' }}">
+                        <div>
+                            <b>{{ $j->broj_janjadi }} {{ $j->broj_janjadi === 1 ? 'janje' : 'janjadi' }}</b>
+                            @if($j->broj_mrtvih > 0)<span class="oznaka oznaka-crvena ms-1">mrtvih {{ $j->broj_mrtvih }}</span>@endif
+                            @if($j->napomena)<div class="small text-muted">{{ $j->napomena }}</div>@endif
+                        </div>
+                        <div class="desno">{{ $j->datum->format('d.m.Y') }}</div>
+                    </div>
+                @empty
+                    <div class="panel-prazno">Nema evidentiranih janjenja.</div>
+                @endforelse
+                @include('ovca._prikazi-sve', ['ukupno' => $janjenja->count()])
+            </section>
+            @endif
+
+            <section class="panel">
+                <div class="panel-naslov">
+                    <h2>Parenja <span class="text-muted fw-normal">({{ $parenja->count() }})</span></h2>
+                    @if($uredi)
+                        <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalParenje"><i class="bi bi-plus-lg me-1"></i>Dodaj</button>
+                    @endif
+                </div>
+                @forelse($parenja as $par)
+                    <div class="red {{ $loop->index >= 5 ? 'visak d-none' : '' }}">
+                        <div>
+                            <b>Parenje {{ $par->datum_parenja->format('d.m.Y') }}</b>
+                            @if($par->datum_potvrde)
+                                @php($mj = $par->mjesec_gravidnosti)
+                                <div class="small text-muted">potvrđena {{ $par->datum_potvrde->format('d.m.Y') }}</div>
+                                <span class="oznaka {{ $mj >= 3 ? 'oznaka-zelena' : '' }}">{{ $mj }}. mj. — {{ $mj >= 3 ? 'kvalitetna' : 'standardna' }} hrana</span>
+                            @else
+                                <div class="small text-muted">nije potvrđena</div>
+                            @endif
+                            @if($par->napomena)<div class="small text-muted">{{ $par->napomena }}</div>@endif
+                        </div>
+                        @if($uredi && !$par->datum_potvrde)
+                            <div class="desno">
+                                <button type="button" class="btn btn-sm btn-outline-success btn-potvrdi-naparenu"
+                                        data-parenje-id="{{ $par->id }}"
+                                        data-min-datum="{{ $par->datum_parenja->format('Y-m-d') }}"
+                                        data-bs-toggle="modal" data-bs-target="#modalPotvrdiNaparenu">Potvrdi naparenu</button>
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <div class="panel-prazno">Nema evidentiranih parenja.</div>
+                @endforelse
+                @include('ovca._prikazi-sve', ['ukupno' => $parenja->count()])
+            </section>
+
+            <section class="panel">
+                <div class="panel-naslov">
+                    <h2>Težina <span class="text-muted fw-normal">({{ $mjerenja->count() }})</span></h2>
+                    @if($uredi)
+                        <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalTezina"><i class="bi bi-plus-lg me-1"></i>Dodaj mjerenje</button>
+                    @endif
+                </div>
+                @if($mjerenja->count() > 1)
+                    <div class="panel-tijelo"><canvas id="chartTezina" height="80" role="img" aria-label="Kretanje težine po datumu"></canvas></div>
+                @endif
+                @forelse($mjerenja->sortByDesc('datum')->values() as $m)
+                    <div class="red {{ $loop->index >= 5 ? 'visak d-none' : '' }}">
+                        <div><b>{{ \App\Models\Ovca::kgTekst($m->tezina) }}</b>@if($m->napomena)<div class="small text-muted">{{ $m->napomena }}</div>@endif</div>
+                        <div class="desno">{{ $m->datum->format('d.m.Y') }}</div>
+                    </div>
+                @empty
+                    <div class="panel-prazno">Nema mjerenja težine.</div>
+                @endforelse
+                @include('ovca._prikazi-sve', ['ukupno' => $mjerenja->count()])
+            </section>
+
+            <section class="panel">
+                <div class="panel-naslov"><h2>Potomci <span class="text-muted fw-normal">({{ $potomci->count() }})</span></h2></div>
+                @forelse($potomci as $p)
+                    <div class="red {{ $loop->index >= 5 ? 'visak d-none' : '' }}">
+                        <div>
+                            <a href="{{ route('ovca.detalji', $p->cips) }}" class="veza-zelena">{{ $p->kratak_naziv }}</a>
+                            <div class="small text-muted">{{ collect([$p->spolRel?->naziv, $p->tezina_rodjenja_tekst, $p->smjestaj])->filter()->implode(' · ') }}</div>
+                        </div>
+                        <div class="desno">
+                            {{ $p->datum_rodjenja?->format('d.m.Y') ?? 'bez datuma' }}
+                            @if($p->uginuce)<div><span class="oznaka oznaka-crvena">{{ $p->razlog_izlaska_naziv }}</span></div>@endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="panel-prazno">Nema evidentiranih potomaka.</div>
+                @endforelse
+                @include('ovca._prikazi-sve', ['ukupno' => $potomci->count()])
+            </section>
         </div>
 
-        {{-- Potomci --}}
-        <div class="col-12">
-            <div class="card card-farma">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-diagram-2 me-2"></i>Potomci</span>
-                    <span class="badge bg-light text-dark">{{ $potomci->count() }}</span>
-                </div>
-                <div class="card-body p-0">
-                    @if($potomci->isEmpty())
-                        <div class="text-center text-muted py-4">
-                            <i class="bi bi-diagram-2" style="font-size: 2rem; opacity: 0.3;"></i>
-                            <p class="mt-2 mb-0">Nema evidentiranih potomaka.</p>
-                        </div>
-                    @else
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0 align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>CIPS</th>
-                                        <th>Spol</th>
-                                        <th>Datum rođenja</th>
-                                        <th>Težina po rođenju</th>
-                                        <th>Štala</th>
-                                        <th>Tor</th>
-                                        <th>Veza</th>
-                                        <th>Stanje</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($potomci as $p)
-                                    <tr class="{{ $p->uginuce ? 'text-muted' : '' }}">
-                                        <td>
-                                            <a href="{{ route('ovca.detalji', $p->cips) }}"
-                                               class="fw-bold text-decoration-none text-success">
-                                                {{ $p->cips }}
-                                            </a>
-                                        </td>
-                                        <td>{{ $p->spolRel->naziv ?? '—' }}</td>
-                                        <td>{{ $p->datum_rodjenja ? $p->datum_rodjenja->format('d.m.Y') : '—' }}</td>
-                                        <td>{{ $p->tezina_po_rodjenju ? $p->tezina_po_rodjenju . ' kg' : '—' }}</td>
-                                        <td>{{ $p->stalaRel->naziv ?? '—' }}</td>
-                                        <td>{{ $p->torRel->naziv ?? '—' }}</td>
-                                        <td>
-                                            @if($p->broj_majke === $ovca->cips)
-                                                <span class="badge bg-info text-dark">
-                                                    <i class="bi bi-gender-female me-1"></i>Majka
-                                                </span>
-                                            @else
-                                                <span class="badge bg-secondary">
-                                                    <i class="bi bi-gender-male me-1"></i>Otac
-                                                </span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if($p->uginuce)
-                                                <span class="badge badge-uginula">{{ $p->razlog_izlaska_naziv }}</span>
-                                            @else
-                                                <span class="badge badge-ziva">Živa</span>
-                                            @endif
-                                        </td>
-                                        <td>
-                                            <a href="{{ route('ovca.detalji', $p->cips) }}"
-                                               class="btn btn-sm btn-outline-success">
-                                                <i class="bi bi-eye"></i>
-                                            </a>
-                                        </td>
-                                    </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
-                </div>
-            </div>
-        </div>
+        {{-- Desno: podaci o životinji --}}
+        <div class="col-lg-4 d-flex flex-column gap-3">
 
-        {{-- Težinska evidencija --}}
-        <div class="col-12">
-            <div class="card card-farma">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-graph-up me-2"></i>Težinska evidencija</span>
-                    @can('farmer')
-                    @endcan
-                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
-                    <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalTezina">
-                        <i class="bi bi-plus-circle me-1"></i>Dodaj mjerenje
-                    </button>
+            <section class="panel">
+                <div class="panel-naslov">
+                    <h2>Smještaj</h2>
+                    @if($uredi)
+                        <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#modalPremjesti">Premjesti</button>
                     @endif
                 </div>
-                <div class="card-body">
-                    @if($mjerenja->isEmpty())
-                        <div class="text-center text-muted py-3">
-                            <i class="bi bi-graph-up" style="font-size: 2rem; opacity:0.3;"></i>
-                            <p class="mt-2 mb-0">Nema evidentiranih mjerenja težine.</p>
-                        </div>
-                    @else
-                        <canvas id="chartTezina" height="80"></canvas>
-                        <div class="table-responsive mt-3">
-                            <table class="table table-sm table-hover mb-0">
-                                <thead class="table-light">
-                                    <tr><th>Datum</th><th>Težina (kg)</th><th>Napomena</th></tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($mjerenja->sortByDesc('datum') as $m)
-                                    <tr>
-                                        <td>{{ $m->datum->format('d.m.Y') }}</td>
-                                        <td><strong>{{ $m->tezina }} kg</strong></td>
-                                        <td class="text-muted">{{ $m->napomena ?? '—' }}</td>
-                                    </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                <div class="panel-tijelo">
+                    <dl class="podaci">
+                        <div><dt>Štala</dt><dd>{{ $ovca->stalaRel->naziv ?? '—' }}</dd></div>
+                        <div><dt>Tor</dt><dd>{{ $ovca->torRel->naziv ?? '—' }}</dd></div>
+                    </dl>
+                    @if($uredi)
+                        <div class="small text-muted mt-3 mb-1">Popis</div>
+                        <div class="btn-group btn-group-sm w-100" role="group" aria-label="Popis" id="btnGroupChekiraj">
+                            <button type="button" class="btn btn-outline-success btn-chekiraj-detalji {{ $ovca->chekiraj === 1 ? 'active' : '' }}"
+                                    data-cips="{{ $ovca->cips }}" data-status="1">U štali</button>
+                            <button type="button" class="btn btn-outline-danger btn-chekiraj-detalji {{ $ovca->chekiraj === 2 ? 'active' : '' }}"
+                                    data-cips="{{ $ovca->cips }}" data-status="2">Nema je</button>
+                            <button type="button" class="btn btn-outline-secondary btn-chekiraj-detalji {{ !$ovca->chekiraj ? 'active' : '' }}"
+                                    data-cips="{{ $ovca->cips }}" data-status="0">Nije provjerena</button>
                         </div>
                     @endif
                 </div>
-            </div>
-        </div>
+                @foreach($premjestanja as $pr)
+                    <div class="red small {{ $loop->index >= 3 ? 'visak d-none' : '' }} {{ $loop->first ? 'border-top' : '' }}">
+                        <div>
+                            {{ collect([$pr->staraStala?->naziv, $pr->stariTor?->naziv])->filter()->implode(' / ') ?: '—' }}
+                            → <b>{{ collect([$pr->novaStala?->naziv, $pr->noviTor?->naziv])->filter()->implode(' / ') ?: '—' }}</b>
+                            @if($pr->napomena)<div class="text-muted">{{ $pr->napomena }}</div>@endif
+                        </div>
+                        <div class="desno text-muted">{{ $pr->datum->format('d.m.Y') }}</div>
+                    </div>
+                @endforeach
+                @include('ovca._prikazi-sve', ['ukupno' => $premjestanja->count(), 'prvih' => 3])
+            </section>
 
-        {{-- Evidencija parenja --}}
-        <div class="col-12">
-            <div class="card card-farma">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-gender-female me-2"></i>Evidencija parenja</span>
-                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
-                    <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalParenje">
-                        <i class="bi bi-plus-circle me-1"></i>Evidentiraj parenje
-                    </button>
-                    @endif
-                </div>
-                <div class="card-body p-0">
-                    @if($parenja->isEmpty())
-                        <div class="text-center text-muted py-3">
-                            <i class="bi bi-gender-female" style="font-size: 2rem; opacity:0.3;"></i>
-                            <p class="mt-2 mb-0">Nema evidencije parenja.</p>
-                        </div>
-                    @else
-                        <table class="table table-sm table-hover mb-0 align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Datum parenja</th>
-                                    <th>Datum potvrde</th>
-                                    <th>Mjesec gravidnosti</th>
-                                    <th>Napomena</th>
-                                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
-                                    <th></th>
+            <section class="panel">
+                <div class="panel-naslov"><h2>Roditelji</h2></div>
+                <div class="panel-tijelo">
+                    <dl class="podaci">
+                        @foreach(['Majka' => $ovca->broj_majke, 'Otac' => $ovca->broj_oca] as $ko => $brojRoditelja)
+                            <div>
+                                <dt>{{ $ko }}</dt>
+                                <dd>
+                                    @if($brojRoditelja && in_array($brojRoditelja, $roditelji))
+                                        <a href="{{ route('ovca.detalji', $brojRoditelja) }}" class="veza-zelena">{{ $brojRoditelja }}</a>
+                                    @elseif($brojRoditelja)
+                                        {{ $brojRoditelja }}<div class="small fw-normal text-muted">nije u bazi</div>
+                                    @else
+                                        <span class="fw-normal text-muted">nepoznato</span>
                                     @endif
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($parenja as $par)
-                                <tr>
-                                    <td>{{ $par->datum_parenja->format('d.m.Y') }}</td>
-                                    <td>
-                                        @if($par->datum_potvrde)
-                                            <span class="text-success fw-semibold">
-                                                <i class="bi bi-check-circle me-1"></i>{{ $par->datum_potvrde->format('d.m.Y') }}
-                                            </span>
-                                        @else
-                                            <span class="text-muted fst-italic">Nije potvrđena</span>
-                                        @endif
-                                    </td>
-                                    <td>
-                                        @if($par->datum_potvrde)
-                                            @php $mj = $par->mjesec_gravidnosti; @endphp
-                                            @if($mj >= 3)
-                                                <span class="badge bg-success">{{ $mj }}. mj. — kvalitetna hrana</span>
-                                            @else
-                                                <span class="badge bg-secondary">{{ $mj }}. mj. — standardna hrana</span>
-                                            @endif
-                                        @else
-                                            <span class="text-muted">—</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-muted small">{{ $par->napomena ?? '—' }}</td>
-                                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
-                                    <td>
-                                        @if(!$par->datum_potvrde)
-                                            <button type="button"
-                                                class="btn btn-sm btn-outline-success btn-potvrdi-naparenu"
-                                                data-parenje-id="{{ $par->id }}"
-                                                data-min-datum="{{ $par->datum_parenja->format('Y-m-d') }}"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#modalPotvrdiNaparenu">
-                                                <i class="bi bi-patch-check me-1"></i>Potvrdi naparenu
-                                            </button>
-                                        @endif
-                                    </td>
+                                </dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-naslov"><h2>Osnovni podaci</h2></div>
+                <div class="panel-tijelo">
+                    <dl class="podaci">
+                        @foreach($upisano as $naziv => $vrijednost)
+                            <div><dt>{{ $naziv }}</dt><dd>{{ $vrijednost }}</dd></div>
+                        @endforeach
+                        <div class="siroko">
+                            <dt>RFID</dt>
+                            <dd>
+                                @if($ovca->RFID)
+                                    <span class="font-monospace">{{ $ovca->rfid_formatiran }}</span>
+                                    @if($farmer)
+                                        <form method="POST" action="{{ route('ovca.rfid.ukloni', $ovca->cips) }}" class="d-inline"
+                                              onsubmit="return confirm('Ukloniti RFID markicu sa ove ovce?')">
+                                            @csrf
+                                            <button class="btn btn-link btn-sm text-danger p-0 ms-2">Ukloni</button>
+                                        </form>
                                     @endif
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        {{-- Evidencija janjenja --}}
-        <div class="col-md-6">
-            <div class="card card-farma h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-heart me-2"></i>Evidencija janjenja</span>
-                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
-                    <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalJanjenje">
-                        <i class="bi bi-plus-circle me-1"></i>Dodaj
-                    </button>
-                    @endif
-                </div>
-                <div class="card-body p-0">
-                    @if($janjenja->isEmpty())
-                        <div class="text-center text-muted py-3">
-                            <i class="bi bi-heart" style="font-size: 2rem; opacity:0.3;"></i>
-                            <p class="mt-2 mb-0">Nema evidencije janjenja.</p>
+                                @else
+                                    <a href="{{ route('rfid.povezi.forma', ['cips' => $ovca->cips]) }}" class="veza-zelena"><i class="bi bi-broadcast me-1"></i>Poveži markicu</a>
+                                @endif
+                            </dd>
                         </div>
-                    @else
-                        <table class="table table-sm table-hover mb-0">
-                            <thead class="table-light">
-                                <tr><th>Datum</th><th>Janjadi</th><th>Mrtvih</th><th>Napomena</th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach($janjenja as $j)
-                                <tr>
-                                    <td>{{ $j->datum->format('d.m.Y') }}</td>
-                                    <td><span class="badge bg-success">{{ $j->broj_janjadi }}</span></td>
-                                    <td>@if($j->broj_mrtvih > 0)<span class="badge bg-danger">{{ $j->broj_mrtvih }}</span>@else<span class="text-muted">0</span>@endif</td>
-                                    <td class="text-muted small">{{ $j->napomena ?? '—' }}</td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                        @if($ovca->zabiljeska)
+                            <div class="siroko"><dt>Zabilješka</dt><dd class="fw-normal">{{ $ovca->zabiljeska }}</dd></div>
+                        @endif
+                    </dl>
+                    @if($nijeUpisano->isNotEmpty())
+                        <div class="small mt-3"><b>Nije uneseno:</b> <span class="text-muted">{{ $nijeUpisano->keys()->map(fn ($n) => mb_strtolower($n))->implode(', ') }}</span></div>
+                    @endif
+                    @if($ovca->updated_at)
+                        <div class="small text-muted mt-2">Zadnja izmjena {{ $ovca->updated_at->format('d.m.Y H:i') }}</div>
                     @endif
                 </div>
-            </div>
+            </section>
         </div>
-
-        {{-- Historija premještanja --}}
-        <div class="col-md-6">
-            <div class="card card-farma h-100">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="bi bi-arrows-move me-2"></i>Historija premještanja</span>
-                    @if(!$ovca->uginuce && auth()->check() && auth()->user()->isFarmer())
-                    <button class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalPremjesti">
-                        <i class="bi bi-plus-circle me-1"></i>Premjesti
-                    </button>
-                    @endif
-                </div>
-                <div class="card-body p-0">
-                    @if($premjestanja->isEmpty())
-                        <div class="text-center text-muted py-3">
-                            <i class="bi bi-arrows-move" style="font-size: 2rem; opacity:0.3;"></i>
-                            <p class="mt-2 mb-0">Nema evidencije premještanja.</p>
-                        </div>
-                    @else
-                        <table class="table table-sm table-hover mb-0">
-                            <thead class="table-light">
-                                <tr><th>Datum</th><th>Iz</th><th>U</th><th>Napomena</th></tr>
-                            </thead>
-                            <tbody>
-                                @foreach($premjestanja as $pr)
-                                <tr>
-                                    <td>{{ $pr->datum->format('d.m.Y') }}</td>
-                                    <td class="text-muted small">
-                                        {{ $pr->staraStala->naziv ?? '—' }}
-                                        @if($pr->stariTor) / {{ $pr->stariTor->naziv }} @endif
-                                    </td>
-                                    <td class="fw-semibold small">
-                                        {{ $pr->novaStala->naziv ?? '—' }}
-                                        @if($pr->noviTor) / {{ $pr->noviTor->naziv }} @endif
-                                    </td>
-                                    <td class="text-muted small">{{ $pr->napomena ?? '—' }}</td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    @endif
-                </div>
-            </div>
-        </div>
-
     </div>
 </div>
 
@@ -927,6 +687,12 @@
     });
 })();
 @endif
+
+// "Prikaži sve" u panelu
+document.querySelectorAll('.prikazi-sve').forEach(btn => btn.addEventListener('click', () => {
+    btn.closest('.panel').querySelectorAll('.visak').forEach(r => r.classList.remove('d-none'));
+    btn.parentElement.remove();
+}));
 
 // Chekiraj dugmad na stranici detalja
 (function () {

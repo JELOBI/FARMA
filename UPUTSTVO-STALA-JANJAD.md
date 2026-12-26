@@ -68,6 +68,12 @@ Nakon prijave otvara se **Pregled**. Dugmad **24 sata · 7 dana · 30 dana · Od
 - Dugmad **Novo janje**, **Uginuće** i **Skeniraj** su na vrhu.
 - **Janjad** i **Uginuća** u meniju su pune liste s dugmetom **Excel**.
 
+**Ovce** (administrator): dugmad iznad liste (Janjad, Čeka pravi broj, Bez štale…) pokazuju broj i filtriraju jednim klikom.
+Pretraga traži po broju i po markici, a ostali filteri su pod **Filteri**.
+
+**Karton ovce**: lijevo su lijekovi, janjenja, parenja, težina i potomci, desno smještaj, roditelji i osnovni podaci.
+„Nije uneseno" pokazuje šta još treba dopuniti. PDF, RFID i izlazak iz stada su gore desno.
+
 „24 sata" znači jučer i danas, jer se kod rođenja i uginuća upisuje datum, a ne sat.
 
 Ostalo (Režim štale, RFID, puna forma za registraciju, parenja, lijekovi, korisnici) je u meniju **Više**.

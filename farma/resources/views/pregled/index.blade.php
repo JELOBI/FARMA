@@ -2,44 +2,7 @@
 
 @section('title', 'Pregled')
 
-@push('styles')
-<style>
-    .tema { background: #fff; border: 1px solid #d5dfd9; border-top: 4px solid #2f7a4f; border-radius: 12px; padding: 16px; height: 100%; }
-    .tema-zuta { border-top-color: #e0b32e; }
-    .tema-crvena { border-top-color: #b3261e; }
-    .tema h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 4px; }
-    .tema h2 i { color: #5b6660; }
-    .tema .glavni { display: inline-flex; align-items: baseline; gap: 8px; color: inherit; text-decoration: none; }
-    .tema .glavni b { font-size: 2.4rem; font-weight: 800; line-height: 1.15; }
-    .tema a.glavni:hover span { text-decoration: underline; }
-    .tema .glavni span, .tema .podnatpis { color: #5b6660; }
-    .tema .podnatpis { font-size: .85rem; min-height: 1.3em; }
-    .tema h3 { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b6660; margin: 12px 0 6px; }
-    .plocice-red { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .plo { display: block; background: #f1f5f3; border-left: 3px solid #2f7a4f; border-radius: 6px; padding: 6px 10px; color: #1b1f1d; text-decoration: none; }
-    .plo b { display: block; font-size: 1.2rem; line-height: 1.25; }
-    .plo span { display: block; font-size: .82rem; line-height: 1.25; }
-    a.plo:hover { background: #e3ece7; color: #1b1f1d; }
-    .plo-zuta, a.plo-zuta:hover { background: #fff7dc; border-left-color: #e0b32e; color: #5a4300; }
-    .plo-crvena, a.plo-crvena:hover { background: #fbe9e7; border-left-color: #b3261e; color: #8c1d18; }
-    .plo-nula, a.plo-nula:hover { background: #fafbfa; border-left-color: #cfdad4; color: #6b756f; }
-
-    .panel { background: #fff; border: 1px solid #d5dfd9; border-radius: 12px; overflow: hidden; }
-    .panel-naslov { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #e6ebe8; }
-    .panel-naslov h2 { font-size: 1.05rem; font-weight: 700; margin: 0; }
-    .panel-naslov a { color: #2d6a4f; font-size: .9rem; }
-    .panel th { font-size: .82rem; color: #5b6660; font-weight: 600; white-space: nowrap; }
-    .panel td:first-child, .panel th:first-child { padding-left: 16px; }
-    .panel td:last-child, .panel th:last-child { padding-right: 16px; }
-    .panel tr:last-child > * { border-bottom: 0; }
-    .leglo { padding: 12px 16px; border-bottom: 1px solid #e6ebe8; }
-    .leglo:last-child { border-bottom: 0; }
-    .janje-cip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d5dfd9; border-radius: 8px; padding: 4px 10px; color: #1b1f1d; text-decoration: none; }
-    .janje-cip:hover { background: #f1f5f3; color: #1b1f1d; }
-    .janje-cip .tacka { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.3); flex: none; }
-    .janje-cip small { color: #5b6660; }
-</style>
-@endpush
+@include('partials._stil-panel')
 
 @php
     $dan   = fn ($d) => $d->isToday() ? 'danas' : ($d->isYesterday() ? 'jučer' : $d->format('d.m.'));

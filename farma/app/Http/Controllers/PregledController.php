@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Janjenje;
-use App\Models\LijekPrimjena;
 use App\Models\Ovca;
 use App\Models\Stala;
 use App\Models\StalaUnos;
 use App\Support\CsvIzvoz;
 use App\Support\Sifarnik;
+use App\Support\StadoPrikaz;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -25,23 +25,6 @@ class PregledController extends Controller
         '24h' => '24 sata',
         '7d'  => '7 dana',
         '30d' => '30 dana',
-    ];
-
-    private ?Collection $karence = null;
-
-    /** Prikazi liste stada (?prikaz=…). */
-    public const STADO = [
-        'sve'             => 'Sve',
-        'ovce'            => 'Ovce',
-        'ovnovi'          => 'Ovnovi',
-        'janjad'          => 'Janjad',
-        'bez-spola'       => 'Bez upisanog spola',
-        'ceka-broj'       => 'Čeka pravi broj',
-        'bez-stale'       => 'Bez štale',
-        'karenca'         => 'U karenci',
-        'karenca-meso'    => 'Karenca: meso',
-        'karenca-mlijeko' => 'Karenca: mlijeko',
-        'nema-na-popisu'  => 'Nije u štali (popis)',
     ];
 
     /** "/" — radnik ide na ekran štale, farmer i admin na pregled. */
@@ -75,7 +58,7 @@ class PregledController extends Controller
             'uginuloPrije' => $this->uginucaUPeriodu($prije, $stala)->count(),
             'uginuloJanjadi' => $uginuca->filter(fn (Ovca $o) => $o->jeJanje())->count(),
             'uzroci'       => $uginuca->countBy(fn (Ovca $o) => $this->uzrokKljuc($o))->sortDesc(),
-            'stado'        => $this->stadoBrojevi($stala),
+            'stado'        => StadoPrikaz::brojevi($stala),
             'legla'        => $legla->take(6),
             'leglaUk'      => $legla->count(),
             'uginuca'      => $uginuca->take(6),
@@ -87,14 +70,14 @@ class PregledController extends Controller
     public function stado(Request $request)
     {
         $stala  = $this->stala($request);
-        $prikaz = array_key_exists((string) $request->query('prikaz'), self::STADO) ? $request->query('prikaz') : 'sve';
+        $prikaz = is_string($request->query('prikaz')) && array_key_exists($request->query('prikaz'), StadoPrikaz::PRIKAZI) ? $request->query('prikaz') : 'sve';
 
         return view('pregled.stado', [
             'stala'   => $stala,
             'stale'   => Stala::orderBy('id_stala')->get(),
             'prikaz'  => $prikaz,
-            'brojevi' => $this->stadoBrojevi($stala),
-            'ovce'    => $this->stadoUpit($prikaz, $stala)
+            'brojevi' => StadoPrikaz::brojevi($stala),
+            'ovce'    => StadoPrikaz::upit($prikaz, $stala)
                 ->with(['spolRel', 'stalaRel', 'torRel'])
                 ->orderBy('cips')->paginate(50)->withQueryString(),
         ]);
@@ -275,47 +258,13 @@ class PregledController extends Controller
             $redovi->push((object) [
                 'id'      => null,
                 'naziv'   => 'Bez štale',
-                'zivih'   => $this->stadoUpit('bez-stale', null)->count(),
+                'zivih'   => StadoPrikaz::upit('bez-stale', null)->count(),
                 'rodjeno' => $janjad->whereNotIn('stala', $poznate)->count(),
                 'uginulo' => $uginuca->whereNotIn('stala', $poznate)->count(),
             ]);
         }
 
         return $redovi->filter(fn ($r) => $r->zivih || $r->rodjeno || $r->uginulo)->values();
-    }
-
-    private function stadoBrojevi(?int $stala): array
-    {
-        return collect(self::STADO)->map(fn ($naziv, $prikaz) => $this->stadoUpit($prikaz, $stala)->count())->all();
-    }
-
-    private function stadoUpit(string $prikaz, ?int $stala)
-    {
-        $upit = Ovca::uStadu()->when($stala, fn ($q) => $q->where('stala', $stala));
-
-        return match ($prikaz) {
-            'ovce'            => $upit->janjad(false)->where('spol', Sifarnik::spolId('Z')),
-            'ovnovi'          => $upit->janjad(false)->where('spol', Sifarnik::spolId('M')),
-            'janjad'          => $upit->janjad(),
-            'bez-spola'       => $upit->janjad(false)->where(fn ($q) => $q->whereNull('spol')
-                ->orWhereNotIn('spol', array_filter([Sifarnik::spolId('Z'), Sifarnik::spolId('M')]))),
-            'ceka-broj'       => $upit->saPrivremenimBrojem(),
-            'bez-stale'       => $upit->whereDoesntHave('stalaRel'),
-            'karenca'         => $upit->whereIn('cips', $this->uKarenci()),
-            'karenca-meso'    => $upit->whereIn('cips', $this->uKarenci('meso')),
-            'karenca-mlijeko' => $upit->whereIn('cips', $this->uKarenci('mlijeko')),
-            'nema-na-popisu'  => $upit->where('chekiraj', 2),
-            default           => $upit,
-        };
-    }
-
-    /** CIPS-ovi životinja kojima danas traje karenca (meso, mlijeko ili bilo koja). */
-    private function uKarenci(?string $vrsta = null): array
-    {
-        $this->karence ??= LijekPrimjena::karenceDanas();
-
-        return $this->karence->when($vrsta, fn ($c) => $c->where('vrsta', $vrsta))
-            ->pluck('ovca.cips')->unique()->values()->all();
     }
 
     private function stala(Request $request): ?int

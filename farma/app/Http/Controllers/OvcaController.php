@@ -129,7 +129,11 @@ class OvcaController extends Controller
 
         $karence = $ovca->jeUStadu() ? $ovca->aktivneKarence() : collect();
 
+        // Roditelji koji postoje u bazi (samo oni dobijaju link na karton)
+        $roditelji = Ovca::whereIn('cips', array_filter([$ovca->broj_majke, $ovca->broj_oca]))->pluck('cips')->all();
+
         return view('ovca.detalji', compact(
+            'roditelji',
             'ovca', 'lijekovi_primjena', 'lijekovi',
             'mjerenja', 'janjenja', 'parenja', 'premjestanja',
             'potomci', 'stale', 'torovi', 'karence'

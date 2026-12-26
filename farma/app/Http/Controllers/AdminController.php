@@ -15,6 +15,7 @@ use App\Models\Lijek;
 use App\Models\LijekPrimjena;
 use App\Models\Parenje;
 use App\Models\User;
+use App\Support\StadoPrikaz;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -140,11 +141,15 @@ class AdminController extends Controller
     // Lista svih ovaca
     public function ovce(Request $request)
     {
-        $query = Ovca::with(['spolRel', 'stalaRel', 'torRel', 'klasifikacijaRel', 'statusRel', 'vrstaRel']);
+        // Brzi prikaz (Janjad, Čeka pravi broj, Bez štale…) — samo žive životinje
+        $prikaz = is_string($request->input('prikaz')) && array_key_exists($request->input('prikaz'), StadoPrikaz::PRIKAZI) ? $request->input('prikaz') : null;
+        $query  = ($prikaz ? StadoPrikaz::upit($prikaz, null) : Ovca::query())
+            ->with(['spolRel', 'stalaRel', 'torRel', 'klasifikacijaRel', 'statusRel', 'vrstaRel']);
 
         // Filteri
         if ($request->filled('cips')) {
-            $query->where('cips', 'like', '%' . $request->cips . '%');
+            $trazi = '%' . $request->cips . '%';
+            $query->where(fn ($q) => $q->where('cips', 'like', $trazi)->orWhere('interni_broj', 'like', $trazi));
         }
         if ($request->filled('spol')) {
             $query->where('spol', $request->spol);
@@ -183,8 +188,13 @@ class AdminController extends Controller
         $statusi       = Status::all();
         $vrste         = Vrsta::orderBy('naziv')->get();
 
+        // Brojevi za brze prikaze, za izabranu štalu
+        $stala   = $request->filled('stala') ? (int) $request->stala : null;
+        $brojevi = StadoPrikaz::brojevi($stala);
+        $izasle  = Ovca::where('uginuce', 1)->when($stala, fn ($q) => $q->where('stala', $stala))->count();
+
         return view('admin.ovce', compact(
-            'ovce', 'spolovi', 'stale', 'torovi', 'klasifikacije', 'statusi', 'vrste'
+            'prikaz', 'brojevi', 'izasle', 'ovce', 'spolovi', 'stale', 'torovi', 'klasifikacije', 'statusi', 'vrste'
         ));
     }
 
