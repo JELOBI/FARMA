@@ -98,9 +98,11 @@
         <a class="navbar-brand" href="{{ route('home') }}">
             <i class="bi bi-house-heart-fill me-2"></i>FARMA
         </a>
+        @auth
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarFarma">
             <span class="navbar-toggler-icon" style="filter: invert(1);"></span>
         </button>
+        @endauth
         <div class="collapse navbar-collapse" id="navbarFarma">
             <ul class="navbar-nav me-auto">
                 @auth

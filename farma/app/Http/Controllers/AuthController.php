@@ -18,8 +18,12 @@ class AuthController extends Controller
     public function loginSnimi(Request $request)
     {
         $request->validate([
-            'email'    => 'required|email',
-            'password' => 'required',
+            'email'    => 'required|string|email',
+            'password' => 'required|string',
+        ], [
+            'email.required'    => 'Upiši email.',
+            'email.email'       => 'Email nije ispravno upisan.',
+            'password.required' => 'Upiši lozinku.',
         ]);
 
         if (Auth::attempt($request->only('email', 'password'), $request->boolean('remember'))) {
@@ -27,7 +31,7 @@ class AuthController extends Controller
             return redirect()->intended(route('home'));
         }
 
-        return back()->withErrors(['email' => 'Pogrešan email ili lozinka.'])->onlyInput('email');
+        return back()->withErrors(['email' => 'Pogrešan email ili lozinka.'])->onlyInput('email', 'remember');
     }
 
     public function logout(Request $request)

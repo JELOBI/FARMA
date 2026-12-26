@@ -1,70 +1,58 @@
-<!DOCTYPE html>
-<html lang="bs">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FARMA — Prijava</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <style>
-        body { background: linear-gradient(135deg, #1b4332, #2d6a4f); min-height: 100vh; display:flex; align-items:center; }
-        .login-card { border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); border: none; }
-        .login-header { background: linear-gradient(135deg, #1b4332, #40916c); border-radius: 16px 16px 0 0; }
-    </style>
-</head>
-<body>
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-5 col-lg-4">
-            <div class="card login-card">
-                <div class="login-header text-white text-center py-4">
-                    <i class="bi bi-house-heart-fill" style="font-size: 2.5rem;"></i>
-                    <h3 class="mt-2 mb-0 fw-bold">FARMA</h3>
-                    <small class="opacity-75">Upravljanje farmom ovaca</small>
-                </div>
-                <div class="card-body p-4">
-                    @if($errors->any())
-                        <div class="alert alert-danger border-0 py-2">
-                            <i class="bi bi-exclamation-circle me-2"></i>{{ $errors->first() }}
-                        </div>
-                    @endif
-                    @if(session('error'))
-                        <div class="alert alert-danger border-0 py-2">{{ session('error') }}</div>
-                    @endif
+@extends('layouts.app')
 
-                    <form method="POST" action="{{ route('login.snimi') }}">
-                        @csrf
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Email adresa</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                                <input type="email" name="email" class="form-control"
-                                       value="{{ old('email') }}" autofocus required>
-                            </div>
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold">Lozinka</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                                <input type="password" name="password" class="form-control" required>
-                            </div>
-                        </div>
-                        <div class="mb-3 form-check">
-                            <input type="checkbox" name="remember" class="form-check-input" id="remember">
-                            <label class="form-check-label" for="remember">Zapamti me</label>
-                        </div>
-                        <button type="submit" class="btn btn-success w-100 py-2 fw-bold">
-                            <i class="bi bi-box-arrow-in-right me-2"></i>Prijava
-                        </button>
-                    </form>
+@section('title', 'Prijava')
+
+@include('partials._stil-panel')
+
+@section('content')
+<div class="container mt-4 mb-5" style="max-width: 460px;">
+
+    <h1 class="h2 fw-bold mb-0">Prijava</h1>
+    <p class="text-muted">Upiši email i lozinku svog naloga.</p>
+
+    @if($errors->any())
+        <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+    @endif
+
+    <div class="panel">
+        <form method="POST" action="{{ route('login.snimi') }}" class="panel-tijelo">
+            @csrf
+            <div class="mb-3">
+                <label class="form-label" for="email">Email</label>
+                <input type="email" name="email" id="email" class="form-control form-control-lg" value="{{ old('email') }}"
+                       autocomplete="username" autocapitalize="none" required @if(!old('email')) autofocus @endif>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Lozinka</label>
+                <div class="input-group input-group-lg">
+                    <input type="password" name="password" id="password" class="form-control"
+                           autocomplete="current-password" autocapitalize="none" required @if(old('email')) autofocus @endif>
+                    <button type="button" class="btn btn-outline-secondary fs-6" id="prikaziLozinku" aria-controls="password">Prikaži</button>
                 </div>
             </div>
-            <p class="text-center text-white-50 mt-3 small">
-                FARMA &copy; {{ date('Y') }}
-            </p>
-        </div>
+            <div class="form-check mb-3">
+                <input type="checkbox" name="remember" value="1" class="form-check-input" id="remember" @checked(old('remember'))>
+                <label class="form-check-label" for="remember">Zapamti me na ovom uređaju</label>
+            </div>
+            <button type="submit" class="btn btn-success btn-lg w-100">Prijavi se</button>
+        </form>
     </div>
+
+    <p class="small text-muted mt-3 mb-0">Nemaš nalog ili ne znaš lozinku? Javi se administratoru.</p>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+@endsection
+
+@push('scripts')
+<script>
+(function () {
+    const polje = document.getElementById('password');
+    const dugme = document.getElementById('prikaziLozinku');
+    function postavi(vidi) {
+        polje.type = vidi ? 'text' : 'password';
+        dugme.textContent = vidi ? 'Sakrij' : 'Prikaži';
+    }
+    dugme.addEventListener('click', () => { postavi(polje.type === 'password'); polje.focus(); });
+    polje.form.addEventListener('submit', () => postavi(false));
+})();
+</script>
+@endpush

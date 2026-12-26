@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -29,4 +30,22 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Prijava i odjava: istekla stranica (419) ili previše pokušaja (429)
+        // vraćaju na prijavu s porukom, umjesto engleske stranice s greškom.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            $poruka = match ($e->getStatusCode()) {
+                419     => 'Stranica je predugo stajala otvorena. Pokušaj ponovo.',
+                429     => 'Previše pokušaja. Sačekaj minutu, pa pokušaj ponovo.',
+                default => null,
+            };
+
+            if (!$poruka || $request->expectsJson() || !$request->isMethod('POST') || !$request->is('login', 'logout')) {
+                return null;
+            }
+
+            return redirect()->route('login')
+                ->withInput($request->only('email', 'remember'))
+                ->withErrors(['email' => $poruka]);
+        });
     })->create();
