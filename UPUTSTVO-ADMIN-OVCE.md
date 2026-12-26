@@ -20,7 +20,7 @@
 - **Datum rođenja** - Format: DD.MM.YYYY
 - **Težina** - U kilogramima
 - **Uginuće** - Da/Ne checkbox
-- **Chekiraj** - Označavanje prisustva u štali
+- **Popis** - ✓ „U štali", ✗ „Nema je"; ponovni klik vraća na „Nije provjerena"
 
 ### Napomene:
 - ✅ Zeleni efekat = Uspješno sačuvano
@@ -46,7 +46,7 @@
 - Tor
 - Status
 - Uginuće
-- Chekiraj (popis)
+- Popis (U štali / Nema je / Nije provjerena)
 
 ### Napomene:
 - Možete označiti **više ovaca odjednom**

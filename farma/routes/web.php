@@ -106,7 +106,9 @@ Route::middleware(['role:farmer'])->group(function () {
 
     // Popis u režimu štale
     Route::get('/skeniranje/preostale',     [SkeniranjeController::class, 'preostale'])->name('skeniranje.preostale');
-    Route::post('/skeniranje/popis-reset',  [SkeniranjeController::class, 'popisReset'])->name('skeniranje.popis.reset');
+    Route::post('/skeniranje/popis-reset',  [SkeniranjeController::class, 'popisReset'])
+        ->middleware('role:admin') // briše oznake popisa: samo administrator, uz saglasnost
+        ->name('skeniranje.popis.reset');
 
     // Pregled: nova janjad i uginuća (24 sata / 7 dana / 30 dana / od–do)
     Route::get('/pregled',          [PregledController::class, 'index'])->name('pregled.index');
@@ -149,7 +151,8 @@ Route::middleware(['role:farmer'])->group(function () {
 
 // ── Admin sekcija ──────────────────────────────────────────────────────────
 Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/',            [AdminController::class, 'dashboard'])->name('dashboard');
+    // Dashboard je zamijenjen Pregledom i izvještajem Stanje stada; stare adrese i dalje rade
+    Route::get('/',            fn () => redirect()->route('pregled.index'));
     Route::get('/ovce',        [AdminController::class, 'ovce'])->name('ovce');
     Route::get('/parenja',     [AdminController::class, 'parenja'])->name('parenja');
     Route::post('/ovca/{cips}/inline-update', [AdminController::class, 'inlineUpdate'])->name('ovca.inline.update');
@@ -157,8 +160,8 @@ Route::middleware(['role:admin'])->prefix('admin')->name('admin.')->group(functi
     Route::post('/ovce/bulk-parenje', [AdminController::class, 'bulkDodajParenje'])->name('ovce.bulk.parenje');
     Route::post('/ovce/bulk-potvrdi-naparenu', [AdminController::class, 'bulkPotvrdiNaparenu'])->name('ovce.bulk.potvrdi.naparenu');
     Route::get('/vakcinacije', [AdminController::class, 'vakcinacije'])->name('vakcinacije');
-    Route::get('/popis',       [AdminController::class, 'popis'])->name('popis');
-    Route::post('/popis/reset',[AdminController::class, 'resetPopis'])->name('popis.reset');
+    // Popis je dio liste Ovce (prikazi "popis") i Režima štale
+    Route::get('/popis',       fn () => redirect()->route('admin.ovce', array_filter(request()->only(['stala', 'tor']), 'is_string')));
     Route::get('/korisnici',   [AdminController::class, 'korisnici'])->name('korisnici');
     Route::post('/korisnici',  [AdminController::class, 'kreirajKorisnika'])->name('korisnici.kreiraj');
     Route::put('/korisnici/{id}', [AdminController::class, 'azurirajKorisnika'])->name('korisnici.azuriraj');

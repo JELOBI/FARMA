@@ -72,6 +72,7 @@ Nakon prijave otvara se **Pregled**. Dugmad **24 sata · 7 dana · 30 dana · Od
 
 **Ovce** (administrator): dugmad iznad liste (Janjad, Čeka pravi broj, Bez štale…) pokazuju broj i filtriraju jednim klikom.
 Pretraga traži po broju i po markici, a ostali filteri su pod **Filteri**.
+Dugmad s oznakom „(popis)" pokazuju koje su životinje na popisu nađene, koje nisu i koje još nisu provjerene.
 
 **Karton ovce**: lijevo su lijekovi, janjenja, parenja, težina i potomci, desno smještaj, roditelji i osnovni podaci.
 „Nije uneseno" pokazuje šta još treba dopuniti. PDF, RFID i izlazak iz stada su gore desno.

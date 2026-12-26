@@ -22,122 +22,6 @@ use Illuminate\Support\Facades\Hash;
 
 class AdminController extends Controller
 {
-    // Admin dashboard - sumarni prikaz
-    public function dashboard()
-    {
-        $ukupno = Ovca::count();
-        $uginule = Ovca::where('uginuce', 1)->count();
-        $zive = Ovca::where(function ($q) {
-            $q->where('uginuce', 0)->orWhereNull('uginuce');
-        })->count();
-
-        $poSpolu = Spol::withCount(['ovce as broj' => function ($q) {
-            $q->where(function ($inner) {
-                $inner->where('uginuce', 0)->orWhereNull('uginuce');
-            });
-        }])->get();
-
-        $poStali = Stala::withCount(['ovce as broj' => function ($q) {
-            $q->where(function ($inner) {
-                $inner->where('uginuce', 0)->orWhereNull('uginuce');
-            });
-        }])->get();
-
-        $poToru = Tor::with('stala')->withCount(['ovce as broj' => function ($q) {
-            $q->where(function ($inner) {
-                $inner->where('uginuce', 0)->orWhereNull('uginuce');
-            });
-        }])->redom()->get();
-
-        $poKlasifikaciji = Klasifikacija::withCount(['ovce as broj' => function ($q) {
-            $q->where(function ($inner) {
-                $inner->where('uginuce', 0)->orWhereNull('uginuce');
-            });
-        }])->get();
-
-        $poVrsti = Vrsta::withCount(['ovce as broj' => function ($q) {
-            $q->where(function ($inner) {
-                $inner->where('uginuce', 0)->orWhereNull('uginuce');
-            });
-        }])->get();
-
-        $poStatusu = Status::withCount(['ovce as broj' => function ($q) {
-            $q->where(function ($inner) {
-                $inner->where('uginuce', 0)->orWhereNull('uginuce');
-            });
-        }])->get();
-
-        // LEFT JOIN: ovce bez štale/tora/spola/statusa se i dalje broje (kao "Bez …"),
-        // inače kombinirani pregled prikazuje samo ovce koje imaju sva polja popunjena.
-        $rawSss = DB::table('ovca_new')
-            ->leftJoin('stala', 'ovca_new.stala', '=', 'stala.id_stala')
-            ->leftJoin('spol', 'ovca_new.spol', '=', 'spol.id_spol')
-            ->leftJoin('status', 'ovca_new.status', '=', 'status.id_status')
-            ->select(
-                'stala.id_stala',
-                DB::raw("COALESCE(stala.naziv, 'Bez štale') as stala_naziv"),
-                'spol.id_spol',
-                DB::raw("COALESCE(spol.naziv, 'Bez spola') as spol_naziv"),
-                'status.id_status',
-                DB::raw("COALESCE(status.naziv, 'Bez statusa') as status_naziv"),
-                DB::raw('COUNT(*) as broj')
-            )
-            ->where(function ($q) {
-                $q->where('ovca_new.uginuce', 0)->orWhereNull('ovca_new.uginuce');
-            })
-            ->groupBy('stala.id_stala', 'stala.naziv', 'spol.id_spol', 'spol.naziv', 'status.id_status', 'status.naziv')
-            ->having('broj', '>', 0)
-            ->orderBy('stala_naziv')
-            ->orderBy('spol_naziv')
-            ->orderBy('status_naziv')
-            ->get();
-
-        $poStaliSpolStatusu = $rawSss->groupBy('stala_naziv')->map(function ($stalaGroup) {
-            return $stalaGroup->groupBy('spol_naziv');
-        });
-
-        // Novi kombinirani pregled: Štala → Tor → Spol → Status
-        $rawStss = DB::table('ovca_new')
-            ->leftJoin('stala', 'ovca_new.stala', '=', 'stala.id_stala')
-            ->leftJoin('tor', 'ovca_new.tor', '=', 'tor.id_tor')
-            ->leftJoin('spol', 'ovca_new.spol', '=', 'spol.id_spol')
-            ->leftJoin('status', 'ovca_new.status', '=', 'status.id_status')
-            ->select(
-                'stala.id_stala',
-                DB::raw("COALESCE(stala.naziv, 'Bez štale') as stala_naziv"),
-                'tor.id_tor',
-                DB::raw("COALESCE(tor.naziv, 'Bez tora') as tor_naziv"),
-                'spol.id_spol',
-                DB::raw("COALESCE(spol.naziv, 'Bez spola') as spol_naziv"),
-                'status.id_status',
-                DB::raw("COALESCE(status.naziv, 'Bez statusa') as status_naziv"),
-                DB::raw('COUNT(*) as broj')
-            )
-            ->where(function ($q) {
-                $q->where('ovca_new.uginuce', 0)->orWhereNull('ovca_new.uginuce');
-            })
-            ->groupBy('stala.id_stala', 'stala.naziv', 'tor.id_tor', 'tor.naziv', 'spol.id_spol', 'spol.naziv', 'status.id_status', 'status.naziv')
-            ->having('broj', '>', 0)
-            ->orderBy('stala_naziv')
-            ->orderBy('tor_naziv')
-            ->orderBy('spol_naziv')
-            ->orderBy('status_naziv')
-            ->get();
-
-        $poStaliToruSpolStatusu = $rawStss->groupBy('stala_naziv')->map(function ($stalaGroup) {
-            return $stalaGroup->groupBy('tor_naziv')->map(function ($torGroup) {
-                return $torGroup->groupBy('spol_naziv');
-            });
-        });
-
-        return view('admin.dashboard', compact(
-            'ukupno', 'uginule', 'zive',
-            'poSpolu', 'poStali', 'poToru',
-            'poKlasifikaciji', 'poVrsti', 'poStatusu',
-            'poStaliSpolStatusu', 'poStaliToruSpolStatusu'
-        ));
-    }
-
     // Lista svih ovaca
     public function ovce(Request $request)
     {
@@ -202,7 +86,7 @@ class AdminController extends Controller
             'stala'         => 'nullable|integer|exists:stala,id_stala',
             'tor'           => 'nullable|integer|exists:tor,id_tor',
             'status'        => 'nullable|integer|exists:status,id_status',
-            'chekiraj'      => 'nullable|integer|in:0,1',
+            'chekiraj'      => 'required|integer|in:0,1,2',
         ];
 
         $request->validate(['value' => $rules[$field]]);
@@ -236,7 +120,7 @@ class AdminController extends Controller
             'tor'           => 'nullable|integer|exists:tor,id_tor',
             'status'        => 'nullable|integer|exists:status,id_status',
             'uginuce'       => 'nullable|integer|in:0,1',
-            'chekiraj'      => 'nullable|integer|in:0,1',
+            'chekiraj'      => 'required|integer|in:0,1,2',
         ];
 
         $request->validate(['value' => $rules[$field]]);
@@ -441,48 +325,6 @@ class AdminController extends Controller
         }
 
         return view('admin.vakcinacije', compact('lijekovi', 'selLijek', 'selDana', 'rezultati'));
-    }
-
-    // Popis / inventura ovaca
-    public function popis(Request $request)
-    {
-        $query = Ovca::with(['stalaRel', 'torRel', 'spolRel'])
-            ->where(function ($q) {
-                $q->where('uginuce', 0)->orWhereNull('uginuce');
-            });
-
-        if ($request->filled('stala')) {
-            $query->where('stala', $request->stala);
-        }
-        if ($request->filled('tor')) {
-            $query->where('tor', $request->tor);
-        }
-        if ($request->filled('chekiraj')) {
-            $query->where('chekiraj', $request->chekiraj);
-        }
-
-        $ovce = $query->orderBy('chekiraj')->orderBy('cips')->get();
-
-        $stale  = Stala::orderBy('naziv')->get();
-        $torovi = Tor::with('stala')->redom()->get();
-
-        // Sumarni brojevi
-        $brojNije     = $ovce->where('chekiraj', 0)->count();
-        $brojUStali   = $ovce->where('chekiraj', 1)->count();
-        $brojNemaUStali = $ovce->where('chekiraj', 2)->count();
-
-        return view('admin.popis', compact(
-            'ovce', 'stale', 'torovi',
-            'brojNije', 'brojUStali', 'brojNemaUStali'
-        ));
-    }
-
-    // Reset svih chekiraj na 0
-    public function resetPopis()
-    {
-        Ovca::query()->update(['chekiraj' => 0]);
-        return redirect()->route('admin.popis')
-            ->with('success', 'Sve ovce su resetovane na status "nije provjerena".');
     }
 
     // Šifarnik lijekova (interval ponavljanja i karenca)

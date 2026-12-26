@@ -20,7 +20,7 @@
         </div>
         <div class="d-flex flex-wrap gap-2 no-print">
             <a href="{{ route('stala.janje') }}" class="btn btn-success"><i class="bi bi-plus-circle me-1"></i>Novo janje</a>
-            <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-success"><i class="bi bi-bar-chart-line me-1"></i>Dashboard</a>
+            <a href="{{ route('skeniranje.index', ['akcija' => 'popis']) }}" class="btn btn-outline-success"><i class="bi bi-upc-scan me-1"></i>Popis skeniranjem</a>
         </div>
     </div>
 
@@ -156,9 +156,10 @@
                 </select>
                 <div class="vr"></div>
                 <select id="bulk-chekiraj" class="form-select form-select-sm" style="width:auto">
-                    <option value="">U štali...</option>
-                    <option value="1">Da</option>
-                    <option value="0">Ne</option>
+                    <option value="">Popis...</option>
+                    <option value="1">U štali</option>
+                    <option value="2">Nema je</option>
+                    <option value="0">Nije provjerena</option>
                 </select>
                 <div class="vr"></div>
                 <button id="bulk-apply-btn" class="btn btn-sm btn-success">
@@ -257,13 +258,13 @@
                                 @endif
                             </td>
                             <td class="text-center">
-                                <button type="button"
-                                    class="btn btn-sm chekiraj-toggle {{ $ovca->chekiraj === 1 ? 'btn-success' : 'btn-outline-secondary' }}"
-                                    data-cips="{{ $ovca->cips }}"
-                                    data-value="{{ $ovca->chekiraj === 1 ? 1 : 0 }}"
-                                    title="{{ $ovca->chekiraj === 1 ? 'U štali — kliknite da uklonite' : ($ovca->chekiraj === 2 ? 'Na popisu nije u štali — kliknite da označite da jeste' : 'Nije provjerena — kliknite da označite da je u štali') }}">
-                                    <i class="bi {{ $ovca->chekiraj === 1 ? 'bi-house-check-fill' : ($ovca->chekiraj === 2 ? 'bi-house-x text-danger' : 'bi-house') }}"></i>
-                                </button>
+                                @unless($ovca->uginuce)
+                                    @php($popis = (int) $ovca->chekiraj)
+                                    <div class="btn-group btn-group-sm popis-dugmad" role="group" aria-label="Popis" data-cips="{{ $ovca->cips }}" data-value="{{ $popis }}">
+                                        <button type="button" data-v="1" class="btn {{ $popis === 1 ? 'btn-success' : 'btn-outline-secondary' }}" title="U štali" aria-label="U štali" aria-pressed="{{ $popis === 1 ? 'true' : 'false' }}"><i class="bi bi-check-lg"></i></button>
+                                        <button type="button" data-v="2" class="btn {{ $popis === 2 ? 'btn-danger' : 'btn-outline-secondary' }}" title="Nema je" aria-label="Nema je" aria-pressed="{{ $popis === 2 ? 'true' : 'false' }}"><i class="bi bi-x-lg"></i></button>
+                                    </div>
+                                @endunless
                             </td>
                         </tr>
                         @empty
@@ -544,51 +545,46 @@ tr.row-active .editable-cell.editable-select {
         });
     });
 
-    // ── Chekiraj toggle ───────────────────────────────────────────────────
-    document.querySelectorAll('.chekiraj-toggle').forEach(btn => {
+    // ── Popis: "U štali" (1), "Nema je" (2); ponovni klik vraća na "nije provjerena" (0) ──
+    function prikaziPopis(grupa, v) {
+        grupa.dataset.value = v;
+        grupa.querySelectorAll('button').forEach(b => {
+            const ukljuceno = Number(b.dataset.v) === Number(v);
+            b.className = 'btn ' + (ukljuceno ? (b.dataset.v === '1' ? 'btn-success' : 'btn-danger') : 'btn-outline-secondary');
+            b.setAttribute('aria-pressed', ukljuceno);
+        });
+    }
+
+    document.querySelectorAll('.popis-dugmad button').forEach(btn => {
         btn.addEventListener('click', async function (e) {
             e.stopPropagation();
-            const cips = btn.dataset.cips;
-            const current = parseInt(btn.dataset.value);
-            const newVal = current ? 0 : 1;
+            const grupa = btn.parentElement;
+            const staro = Number(grupa.dataset.value);
+            const novo  = staro === Number(btn.dataset.v) ? 0 : Number(btn.dataset.v);
+            const dugmad = grupa.querySelectorAll('button');
 
-            btn.disabled = true;
-            btn.dataset.value = newVal;
-
-            if (newVal) {
-                btn.classList.replace('btn-outline-secondary', 'btn-success');
-                btn.querySelector('i').className = 'bi bi-house-check-fill';
-                btn.title = 'U štali — kliknite da uklonite';
-            } else {
-                btn.classList.replace('btn-success', 'btn-outline-secondary');
-                btn.querySelector('i').className = 'bi bi-house';
-                btn.title = 'Nije provjerena — kliknite da označite da je u štali';
-            }
-
+            prikaziPopis(grupa, novo);
+            dugmad.forEach(b => b.disabled = true);
             try {
-                await fetch(getUpdateUrl(cips), {
+                const resp = await fetch(getUpdateUrl(grupa.dataset.cips), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': csrfToken,
                         'Accept': 'application/json',
                     },
-                    body: JSON.stringify({ field: 'chekiraj', value: newVal }),
+                    body: JSON.stringify({ field: 'chekiraj', value: novo }),
                 });
+                if (!resp.ok) throw new Error(resp.status);
             } catch (e) {
-                btn.dataset.value = current;
-                if (current) {
-                    btn.classList.replace('btn-outline-secondary', 'btn-success');
-                    btn.querySelector('i').className = 'bi bi-house-check-fill';
-                } else {
-                    btn.classList.replace('btn-success', 'btn-outline-secondary');
-                    btn.querySelector('i').className = 'bi bi-house';
-                }
+                prikaziPopis(grupa, staro);
+                alert('Oznaka nije sačuvana. Osvježite stranicu i pokušajte ponovo.');
             } finally {
-                btn.disabled = false;
+                dugmad.forEach(b => b.disabled = false);
             }
         });
     });
+
     // ── Bulk edit ─────────────────────────────────────────────────────────
     const bulkToolbar  = document.getElementById('bulk-toolbar');
     const bulkCount    = document.getElementById('bulk-count');
@@ -677,19 +673,8 @@ tr.row-active .editable-cell.editable-select {
                 }
                 row.className = value === '1' ? 'izasla' : '';
             } else if (field === 'chekiraj') {
-                const b = row.querySelector('.chekiraj-toggle');
-                if (b) {
-                    b.dataset.value = value;
-                    if (value === '1') {
-                        b.classList.replace('btn-outline-secondary', 'btn-success');
-                        b.querySelector('i').className = 'bi bi-house-check-fill';
-                        b.title = 'U štali — kliknite da uklonite';
-                    } else {
-                        b.classList.replace('btn-success', 'btn-outline-secondary');
-                        b.querySelector('i').className = 'bi bi-house';
-                        b.title = 'Nije provjerena — kliknite da označite da je u štali';
-                    }
-                }
+                const grupa = row.querySelector('.popis-dugmad');
+                if (grupa) prikaziPopis(grupa, value);
             } else {
                 const cell = row.querySelector(`.editable-cell[data-field="${field}"]`);
                 if (cell) {

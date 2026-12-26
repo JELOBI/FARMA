@@ -76,11 +76,12 @@
                     </div>
                 </div>
 
-                <div class="form-check mb-3 param param-popis">
-                    <input class="form-check-input" type="checkbox" id="pNoviPopis">
-                    <label class="form-check-label" for="pNoviPopis">
-                        Počni <strong>novi popis</strong> — poništi stare oznake "u štali" za odabranu štalu/tor
-                    </label>
+                <div class="mb-3 param param-popis">
+                    @if(auth()->user()->isAdmin())
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="btnNoviPopis"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset: počni novi popis…</button>
+                    @else
+                        <div class="small text-muted">Skeniranjem se nastavlja postojeći popis. Novi popis (reset oznaka) može započeti samo administrator.</div>
+                    @endif
                 </div>
 
                 {{-- Napomena --}}
@@ -154,6 +155,37 @@
         </div>
     </div>
 </div>
+
+@if(auth()->user()->isAdmin())
+<div class="modal fade" id="modalReset" tabindex="-1" aria-labelledby="modalResetNaslov" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalResetNaslov">Reset popisa: <span id="resetGdje"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zatvori"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2"><strong>Šta će se desiti</strong></p>
+                <ul>
+                    <li>Brišu se oznake popisa: <strong id="resetUStali"></strong> „U štali“ i <strong id="resetNema"></strong> „Nema je“.</li>
+                    <li>Svih <strong id="resetUkupno"></strong> životinja <span id="resetOpseg"></span> postaje „Nije provjerena“ i popis kreće od nule.</li>
+                    <li>Obrisane oznake se <strong>ne mogu vratiti</strong>.</li>
+                </ul>
+                <p class="small text-muted">Ne briše se nijedna životinja. Štala, tor, težine, lijekovi, parenja i janjenja ostaju isti, kao i popis u drugim štalama.</p>
+                <div class="form-check p-3 ps-5 border border-danger rounded">
+                    <input class="form-check-input" type="checkbox" id="resetSaglasnost">
+                    <label class="form-check-label" for="resetSaglasnost">Razumijem šta reset radi i dajem saglasnost da se ove oznake trajno obrišu.</label>
+                </div>
+                <div class="text-danger small mt-2 d-none" id="resetGreska" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Odustani</button>
+                <button type="button" class="btn btn-danger" id="btnResetPotvrdi" disabled>Obriši oznake i počni popis</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
 @endsection
 
 @push('scripts')
@@ -164,7 +196,7 @@
     const URL_PONISTI   = @json(url('/skeniranje')) + '/';
     const URL_POVEZI    = @json(route('rfid.povezi'));
     const URL_PREOSTALE = @json(auth()->user()->isFarmer() ? route('skeniranje.preostale') : null);
-    const URL_RESET     = @json(auth()->user()->isFarmer() ? route('skeniranje.popis.reset') : null);
+    const URL_RESET     = @json(auth()->user()->isAdmin() ? route('skeniranje.popis.reset') : null);
     const AKCIJE        = @json($akcije);
     const KLJUC_POSTAVKI = 'farma.skeniranje.postavke';
 
@@ -223,14 +255,6 @@
         params = procitajParametre();
         if (akcija === 'lijek' && !params.id_lijek) { alert('Odaberite lijek.'); return; }
         if (akcija === 'premjestanje' && !params.stala) { alert('Odaberite štalu u koju premještate.'); return; }
-
-        if (akcija === 'popis' && $('pNoviPopis').checked) {
-            if (!params.stala) { alert('Za novi popis odaberite štalu.'); return; }
-            if (!confirm('Poništiti oznake "u štali" za sve ovce u odabranoj štali/toru i početi novi popis?')) return;
-            const r = await FarmaSkener.posalji(URL_RESET, { stala: params.stala, tor: params.tor || null });
-            if (r.status !== 'ok') { alert(r.poruka); return; }
-            $('pNoviPopis').checked = false;
-        }
 
         localStorage.setItem(KLJUC_POSTAVKI, JSON.stringify({
             akcija, lijek: $('pLijek').value, doza: $('pDoza').value, stala: $('pStala').value, tor: $('pTor').value,
@@ -453,8 +477,10 @@
         if (!$('listaPreostalih').classList.contains('d-none')) ucitajPreostale(true);
     }
 
+    const urlPreostale = (stala, tor) => URL_PREOSTALE + '?stala=' + encodeURIComponent(stala) + (tor ? '&tor=' + encodeURIComponent(tor) : '');
+
     async function ucitajPreostale(prikaziListu) {
-        const url = URL_PREOSTALE + '?stala=' + encodeURIComponent(params.stala) + (params.tor ? '&tor=' + encodeURIComponent(params.tor) : '');
+        const url = urlPreostale(params.stala, params.tor);
         const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
         if (!res.ok) return;
         const d = await res.json();
@@ -473,6 +499,48 @@
             ul.appendChild(li);
         });
         ul.classList.remove('d-none');
+    }
+
+    // ── Reset popisa (samo administrator, uz saglasnost) ──────────────────
+    if (URL_RESET) {
+        const saglasnost = $('resetSaglasnost'), potvrdi = $('btnResetPotvrdi'), greska = $('resetGreska');
+        let opseg = null;
+        const pokaziGresku = t => { greska.textContent = t; greska.classList.toggle('d-none', !t); };
+
+        $('btnNoviPopis').addEventListener('click', async () => {
+            const stala = $('pStala').value, tor = $('pTor').value;
+            if (!stala) { alert('Za novi popis prvo odaberite štalu.'); $('pStala').focus(); return; }
+            let d;
+            try {
+                const res = await fetch(urlPreostale(stala, tor), { headers: { 'Accept': 'application/json' } });
+                if (!res.ok) throw new Error(res.status);
+                d = await res.json();
+            } catch (e) { alert('Ne mogu učitati stanje popisa. Osvježite stranicu i pokušajte ponovo.'); return; }
+
+            opseg = { stala, tor: tor || null };
+            $('resetGdje').textContent = $('pStala').selectedOptions[0].text + (tor ? ' / ' + $('pTor').selectedOptions[0].text : ' (svi torovi)');
+            $('resetOpseg').textContent = tor ? 'u ovom toru' : 'u ovoj štali';
+            $('resetUkupno').textContent = d.ukupno;
+            $('resetUStali').textContent = d.skenirano;
+            $('resetNema').textContent = d.preostale.filter(o => o.chekiraj === 2).length;
+            saglasnost.checked = false;
+            potvrdi.disabled = true;
+            pokaziGresku('');
+            bootstrap.Modal.getOrCreateInstance($('modalReset')).show();
+        });
+
+        saglasnost.addEventListener('change', () => { potvrdi.disabled = !saglasnost.checked; });
+
+        potvrdi.addEventListener('click', async () => {
+            if (!saglasnost.checked || !opseg) return;
+            potvrdi.disabled = true;
+            let r;
+            try { r = await FarmaSkener.posalji(URL_RESET, { ...opseg, saglasnost: true }); }
+            catch (e) { r = { status: 'greska', poruka: 'Nema veze sa serverom. Pokušajte ponovo.' }; }
+            if (r.status !== 'ok') { pokaziGresku(r.poruka); potvrdi.disabled = !saglasnost.checked; return; }
+            bootstrap.Modal.getInstance($('modalReset')).hide();
+            pocni();
+        });
     }
 
     // ── Događaji ──────────────────────────────────────────────────────────
@@ -529,6 +597,8 @@
             if (z.akcija && AKCIJE[z.akcija] && z.akcija !== 'pregled') izaberiAkciju(z.akcija);
         }
     } catch (e) {}
+    const trazena = new URLSearchParams(location.search).get('akcija');
+    if (trazena && AKCIJE[trazena]) izaberiAkciju(trazena);
 })();
 </script>
 @endpush

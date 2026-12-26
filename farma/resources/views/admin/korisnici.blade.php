@@ -132,7 +132,7 @@
                         </tr>
                         <tr>
                             <td><span class="badge bg-danger">Administrator</span></td>
-                            <td>Sve kao farmer + admin dashboard, vakcinacijski kalendar, upravljanje korisnicima</td>
+                            <td>Sve kao farmer + lista Ovce s izmjenama, reset popisa, vakcinacijski kalendar, upravljanje korisnicima</td>
                         </tr>
                     </table>
                 </div>

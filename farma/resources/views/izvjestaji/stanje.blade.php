@@ -118,6 +118,33 @@
             </div>
         </div>
 
+        {{-- E) Vrsta --}}
+        <div class="col-12">
+            <div class="panel h-100">
+                <div class="panel-naslov"><h2>Po vrsti</h2></div>
+                <div class="panel-tabela">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Vrsta</th>
+                                @foreach($koloneSpol as $k)<th class="text-end">{{ $k }}</th>@endforeach
+                                <th class="text-end">Ukupno</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($poVrsti as $vr => $b)
+                                <tr>
+                                    <td>{{ $vr }}</td>
+                                    @foreach($koloneSpol as $k)<td class="text-end">{{ $b[$k] ?: '' }}</td>@endforeach
+                                    <td class="text-end fw-bold">{{ $b['Ukupno'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         {{-- B) Štala × status --}}
         <div class="col-12">
             <div class="panel">

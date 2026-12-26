@@ -6,8 +6,8 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="mb-0"><i class="bi bi-gender-female me-2 text-success"></i>Parenja i gravidnost</h2>
-        <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-success">
-            <i class="bi bi-bar-chart-line me-1"></i>Dashboard
+        <a href="{{ route('admin.ovce') }}" class="btn btn-outline-success">
+            <i class="bi bi-list-ul me-1"></i>Ovce
         </a>
     </div>
 

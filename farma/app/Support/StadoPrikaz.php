@@ -23,7 +23,9 @@ final class StadoPrikaz
         'karenca'         => 'U karenci',
         'karenca-meso'    => 'Karenca: meso',
         'karenca-mlijeko' => 'Karenca: mlijeko',
+        'na-popisu'       => 'U štali (popis)',
         'nema-na-popisu'  => 'Nije u štali (popis)',
+        'nije-provjerena' => 'Nije provjerena (popis)',
     ];
 
     /** Broj životinja po prikazu; $uz može dodati još filtera na svaki upit. */
@@ -51,7 +53,9 @@ final class StadoPrikaz
             'karenca'         => $upit->whereIn('cips', self::uKarenci()),
             'karenca-meso'    => $upit->whereIn('cips', self::uKarenci('meso')),
             'karenca-mlijeko' => $upit->whereIn('cips', self::uKarenci('mlijeko')),
+            'na-popisu'       => $upit->where('chekiraj', 1),
             'nema-na-popisu'  => $upit->where('chekiraj', 2),
+            'nije-provjerena' => $upit->where(fn ($q) => $q->where('chekiraj', 0)->orWhereNull('chekiraj')),
             default           => $upit,
         };
     }

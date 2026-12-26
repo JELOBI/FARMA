@@ -182,16 +182,14 @@
                         <li><a class="dropdown-item" href="{{ route('skeniranje.index') }}"><i class="bi bi-upc-scan me-2"></i>Režim štale (popis, lijek, težina)</a></li>
                         <li><a class="dropdown-item" href="{{ route('rfid.uparivanje') }}"><i class="bi bi-broadcast me-2"></i>RFID markice</a></li>
                         <li><a class="dropdown-item" href="{{ route('ovca.janje.forma') }}"><i class="bi bi-journal-plus me-2"></i>Registruj janje (puna forma)</a></li>
-                        @if($u->isFarmer())
+                        @if($u->isFarmer() && !$u->isAdmin())
                             <li><a class="dropdown-item" href="{{ route('ovca.pretraga') }}"><i class="bi bi-search me-2"></i>Pretraga ovce</a></li>
                         @endif
                         @if($u->isAdmin())
                             <li><hr class="dropdown-divider"></li>
                             <li><h6 class="dropdown-header">Administrator</h6></li>
-                            <li><a class="dropdown-item" href="{{ route('admin.dashboard') }}"><i class="bi bi-bar-chart-line me-2"></i>Dashboard</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.parenja') }}"><i class="bi bi-gender-female me-2"></i>Parenja i gravidnost</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.vakcinacije') }}"><i class="bi bi-capsule me-2"></i>Vakcinacijski kalendar</a></li>
-                            <li><a class="dropdown-item" href="{{ route('admin.popis') }}"><i class="bi bi-clipboard-check me-2"></i>Popis ovaca</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.stale') }}"><i class="bi bi-house-door me-2"></i>Štale i torovi</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.lijekovi') }}"><i class="bi bi-prescription2 me-2"></i>Lijekovi i karenca</a></li>
                             <li><a class="dropdown-item" href="{{ route('admin.korisnici') }}"><i class="bi bi-people me-2"></i>Korisnici</a></li>

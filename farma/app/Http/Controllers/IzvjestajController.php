@@ -45,7 +45,7 @@ class IzvjestajController extends Controller
     // ── 1. Stanje stada ────────────────────────────────────────────────────
     public function stanje(Request $request)
     {
-        $ovce = Ovca::with(['stalaRel', 'torRel', 'spolRel', 'statusRel', 'klasifikacijaRel'])
+        $ovce = Ovca::with(['stalaRel', 'torRel', 'spolRel', 'statusRel', 'klasifikacijaRel', 'vrstaRel'])
             ->uStadu()->get();
 
         $spolovi = Spol::orderBy('id_spol')->get();
@@ -82,6 +82,11 @@ class IzvjestajController extends Controller
             ->sortKeys(SORT_NATURAL)
             ->map(fn ($g) => $this->poSpolu($g, $spolovi));
 
+        // E) Vrsta × Spol
+        $poVrsti = $ovce->groupBy(fn ($o) => $o->vrstaRel->naziv ?? 'Bez vrste')
+            ->sortKeys(SORT_NATURAL)
+            ->map(fn ($g) => $this->poSpolu($g, $spolovi));
+
         if ($request->query('format') === 'csv') {
             $redovi = [];
             foreach ($poStaliToru as $stala => $torovi) {
@@ -103,6 +108,7 @@ class IzvjestajController extends Controller
             'naziviStatusa'   => $naziviStatusa,
             'kategorije'      => $redKategorija,
             'poKlasifikaciji' => $poKlasifikaciji,
+            'poVrsti'         => $poVrsti,
         ]);
     }
 

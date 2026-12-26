@@ -221,21 +221,26 @@ class SkeniranjeController extends Controller
         ]);
     }
 
-    // Popis: početak novog popisa za štalu (resetuj oznake samo u toj štali / toru)
+    // Popis: početak novog popisa za štalu (briše oznake samo u toj štali / toru).
+    // Samo administrator, i samo uz izričitu saglasnost.
     public function popisReset(Request $request)
     {
         $request->validate([
-            'stala' => 'required|integer|exists:stala,id_stala',
-            'tor'   => 'nullable|integer|exists:tor,id_tor',
+            'stala'      => 'required|integer|exists:stala,id_stala',
+            'tor'        => 'nullable|integer|exists:tor,id_tor',
+            'saglasnost' => 'accepted',
+        ], [
+            'stala.required'      => 'Odaberite štalu.',
+            'saglasnost.accepted' => 'Reset nije urađen: potrebno je potvrditi saglasnost.',
         ]);
 
         $upit = Ovca::uStadu()->where('stala', $request->stala);
         if ($request->filled('tor')) {
             $upit->where('tor', $request->tor);
         }
-        $broj = $upit->update(['chekiraj' => 0]);
+        $broj = $upit->where('chekiraj', '!=', 0)->update(['chekiraj' => 0]);
 
-        return $this->json('ok', "Resetovano {$broj} ovaca — popis može početi.");
+        return $this->json('ok', "Obrisane oznake popisa: {$broj}. Popis može početi.");
     }
 
     // ── Akcije ─────────────────────────────────────────────────────────────

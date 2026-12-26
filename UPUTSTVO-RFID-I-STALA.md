@@ -69,6 +69,10 @@ skenirajte ovce jednu za drugom:
 - Zeleno + kratak zvuk = upisano. Žuto = upozorenje (npr. karenca). Crveno + dug zvuk = greška.
 - Svaki upis se može **poništiti** (dugme ↺ u listi "Ova sesija") u roku od 24 sata.
 - Popis i premještanje mogu raditi farmer i administrator, a lijek i pregled svi korisnici.
+- **Reset popisa** (početak novog) može uraditi samo administrator: izabere štalu i po potrebi tor, pa
+  **Reset: počni novi popis…**. Prozor pokaže koliko oznaka se briše i traži saglasnost. Obrisane oznake se ne mogu vratiti,
+  a životinje i svi ostali podaci ostaju netaknuti.
+- Ručne ispravke popisa administrator radi na listi **Ovce**: ✓ znači „U štali", ✗ „Nema je", a ponovni klik briše oznaku.
 
 ## 5. Izlazak iz stada
 
