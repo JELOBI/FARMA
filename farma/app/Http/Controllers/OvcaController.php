@@ -19,6 +19,7 @@ use App\Models\Parenje;
 use App\Models\Premjestanje;
 use App\Services\OvcaPretraga;
 use App\Services\PromjenaCipsa;
+use App\Support\KartonNazad;
 use App\Support\Rfid;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -80,7 +81,7 @@ class OvcaController extends Controller
     }
 
     // Prikaz detalja ovce
-    public function detalji($cips)
+    public function detalji(Request $request, $cips)
     {
         $ovca = Ovca::with([
             'spolRel', 'vrstaRel', 'grupaRel', 'statusRel',
@@ -135,8 +136,10 @@ class OvcaController extends Controller
         // Roditelji koji postoje u bazi (samo oni dobijaju link na karton)
         $roditelji = Ovca::whereIn('cips', array_filter([$ovca->broj_majke, $ovca->broj_oca]))->pluck('cips')->all();
 
+        $nazad = KartonNazad::za($request, (string) $ovca->cips);
+
         return view('ovca.detalji', compact(
-            'roditelji',
+            'roditelji', 'nazad',
             'ovca', 'lijekovi_primjena', 'lijekovi',
             'mjerenja', 'janjenja', 'parenja', 'premjestanja',
             'potomci', 'stale', 'torovi', 'karence'

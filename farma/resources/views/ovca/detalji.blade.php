@@ -25,7 +25,6 @@
     $jeMusko  = $ovca->spol && $ovca->spol === \App\Support\Sifarnik::spolId('M');
     $zadnjeMj = $mjerenja->last();
     $tezina   = $zadnjeMj ? \App\Models\Ovca::kgTekst($zadnjeMj->tezina) : $ovca->tezina_rodjenja_tekst;
-    $nazad    = $korisnik->isAdmin() ? route('admin.ovce') : ($farmer ? route('pregled.stado') : route('ovca.pretraga'));
 
     $osnovno = [
         'Spol'                => $ovca->spolRel?->naziv,
@@ -51,7 +50,7 @@
 
     {{-- Nazad i akcije --}}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
-        <a href="{{ $nazad }}" class="text-secondary text-decoration-none"><i class="bi bi-arrow-left me-1"></i>{{ $farmer ? 'Ovce' : 'Pretraga' }}</a>
+        <a href="{{ $nazad['url'] }}" class="text-secondary text-decoration-none"><i class="bi bi-arrow-left me-1"></i>{{ $nazad['naziv'] }}</a>
         <div class="d-flex flex-wrap gap-2">
             @if($uredi)
                 <a href="{{ route('ovca.izmijeni.forma', $ovca->cips) }}" class="btn btn-outline-success"><i class="bi bi-pencil me-1"></i>Izmijeni</a>
