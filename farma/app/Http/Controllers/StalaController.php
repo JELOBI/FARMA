@@ -197,12 +197,20 @@ class StalaController extends Controller
 
     public function uginuceSnimi(Request $request)
     {
+        // Težina se može upisati sa zarezom ("4,5")
+        if (is_string($request->input('tezina'))) {
+            $request->merge(['tezina' => str_replace(',', '.', trim($request->input('tezina')))]);
+        }
+
         $v = $request->validate([
             'cips'     => ['required', 'string', 'exists:ovca_new,cips'],
             'datum'    => ['required', 'date', 'before_or_equal:today', 'after_or_equal:' . $this->najranijiDatum()],
             'uzrok'    => ['nullable', Rule::in(array_keys(Ovca::UZROCI_UGINUCA))],
+            'tezina'   => ['nullable', 'numeric', 'between:0.3,300'],
             'napomena' => ['nullable', 'string', 'max:255'],
         ], [
+            'tezina.numeric'        => 'Težina mora biti broj, npr. 4,5.',
+            'tezina.between'        => 'Težina treba biti između 0,3 i 300 kg.',
             'cips.required'         => 'Izaberite životinju (skenirajte ili ukucajte broj).',
             'cips.exists'           => 'Životinja nije pronađena u bazi.',
             'datum.before_or_equal' => 'Datum ne može biti u budućnosti.',
@@ -224,6 +232,7 @@ class StalaController extends Controller
                 'razlog_izlaska'     => 'uginuce',
                 'datum_izlaska'      => $v['datum'],
                 'uzrok_uginuca'      => $v['uzrok'] ?? null,
+                'tezina_uginuca'     => isset($v['tezina']) ? round((float) $v['tezina'], 2) : null,
                 'napomena_izlaska'   => $v['napomena'] ?? null,
                 'izlazak_unio_id'    => $request->user()->id,
                 'izlazak_uneseno_at' => now(),
@@ -237,7 +246,8 @@ class StalaController extends Controller
                 'majka_cips' => $ovca->broj_majke,
                 'ovce'       => [$ovca->cips],
                 'opis'       => 'Uginuće · ' . $ovca->kratak_naziv
-                    . ($ovca->uzrok_uginuca_naziv ? ' · ' . $ovca->uzrok_uginuca_naziv : ''),
+                    . ($ovca->uzrok_uginuca_naziv ? ' · ' . $ovca->uzrok_uginuca_naziv : '')
+                    . ($ovca->tezina_uginuca_tekst ? ' · ' . $ovca->tezina_uginuca_tekst : ''),
             ]);
         });
 
@@ -329,6 +339,7 @@ class StalaController extends Controller
                 'razlog_izlaska'     => null,
                 'datum_izlaska'      => null,
                 'uzrok_uginuca'      => null,
+                'tezina_uginuca'     => null,
                 'napomena_izlaska'   => null,
                 'izlazak_unio_id'    => null,
                 'izlazak_uneseno_at' => null,

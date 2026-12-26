@@ -93,9 +93,16 @@
                    value="{{ $datum }}" max="{{ today()->toDateString() }}" min="{{ today()->subDays($unazadDana)->toDateString() }}" aria-label="Datum uginuća">
         </section>
 
-        {{-- 3. Uzrok --}}
+        {{-- 3. Težina --}}
         <section class="stala-kartica">
-            <h2>3. Uzrok <small>nije obavezno</small></h2>
+            <h2>3. Težina (kg) <small>ako je vagano</small></h2>
+            <input type="text" inputmode="decimal" name="tezina" id="tezina" class="form-control polje-veliko"
+                   value="{{ old('tezina') }}" placeholder="npr. 4,5" aria-label="Težina uginule životinje u kilogramima" autocomplete="off" style="max-width: 10rem;">
+        </section>
+
+        {{-- 4. Uzrok --}}
+        <section class="stala-kartica">
+            <h2>4. Uzrok <small>nije obavezno</small></h2>
             <div class="izbori-red mb-3">
                 @foreach($uzroci as $kljuc => $naziv)
                     <input type="radio" class="btn-check" name="uzrok" id="uzrok_{{ $kljuc }}" value="{{ $kljuc }}" @checked(old('uzrok') === $kljuc)>
@@ -218,6 +225,14 @@
             e.preventDefault();
             FarmaSkener.signal('greska');
             alert('Prvo izaberi životinju (skeniraj ili ukucaj broj).');
+            return;
+        }
+        const kg = $('tezina').value.trim().replace(',', '.');
+        if (kg && !(Number(kg) >= 0.3 && Number(kg) <= 300)) {
+            e.preventDefault();
+            FarmaSkener.signal('greska');
+            alert('Težina treba biti broj između 0,3 i 300 kg (npr. 4,5).');
+            $('tezina').focus();
             return;
         }
         $('sacuvaj').disabled = true;

@@ -105,11 +105,12 @@ class PregledController extends Controller
             ->values();
 
         if ($request->query('format') === 'csv') {
-            return CsvIzvoz::odgovor('uginuca', ['Datum uginuća', 'Broj (CIPS)', 'Markica', 'Janje/odrasla', 'Starost', 'Spol', 'Majka', 'Štala', 'Tor', 'Uzrok', 'Napomena', 'Unio'],
+            return CsvIzvoz::odgovor('uginuca', ['Datum uginuća', 'Broj (CIPS)', 'Markica', 'Janje/odrasla', 'Starost', 'Spol', 'Majka', 'Štala', 'Tor', 'Uzrok', 'Težina (kg)', 'Napomena', 'Unio'],
                 $uginuca->map(fn (Ovca $o) => [
                     $o->datum_izlaska, $o->cips, $o->interni_broj, $o->jeJanje() ? 'Janje' : 'Odrasla',
                     $o->starostTekst(), $o->spolRel->naziv ?? '', $o->broj_majke, $o->stalaRel->naziv ?? '', $o->torRel->naziv ?? '',
-                    $o->uzrok_uginuca_naziv, $o->napomena_izlaska, $o->izlazakUnio->name ?? '',
+                    $o->uzrok_uginuca_naziv,
+                    $o->tezina_uginuca !== null ? str_replace('.', ',', (string) (float) $o->tezina_uginuca) : '', $o->napomena_izlaska, $o->izlazakUnio->name ?? '',
                 ]));
         }
 

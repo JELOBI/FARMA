@@ -135,7 +135,7 @@
                                             <a href="{{ route('ovca.detalji', $o->cips) }}" class="fw-semibold text-decoration-none">{{ $o->jeJanje() ? 'Janje' : 'Ovca' }} {{ $o->interni_broj ?: $o->cips }}</a>
                                             <div class="small text-muted">{{ collect([$o->starostTekst(), $o->smjestaj])->filter()->implode(' · ') }}</div>
                                         </td>
-                                        <td>{{ $o->uzrok_uginuca_naziv ?? '—' }}</td>
+                                        <td>{{ $o->uzrok_uginuca_naziv ?? '—' }}@if($o->tezina_uginuca_tekst)<div class="small text-muted text-nowrap">{{ $o->tezina_uginuca_tekst }}</div>@endif</td>
                                         <td>{{ $o->izlazakUnio->name ?? '—' }}</td>
                                     </tr>
                                 @empty

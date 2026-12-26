@@ -38,6 +38,7 @@ class Ovca extends Model
         'razlog_izlaska',
         'napomena_izlaska',
         'uzrok_uginuca',
+        'tezina_uginuca',
         'izlazak_unio_id',
         'izlazak_uneseno_at',
         'unio_id',
@@ -241,11 +242,22 @@ class Ovca extends Model
     /** Težina po rođenju za prikaz: "4,5 kg". */
     public function getTezinaRodjenjaTekstAttribute(): ?string
     {
-        if ($this->tezina_po_rodjenju === null || $this->tezina_po_rodjenju === '') {
+        return self::kgTekst($this->tezina_po_rodjenju);
+    }
+
+    /** Težina uginule životinje za prikaz: "4,5 kg". */
+    public function getTezinaUginucaTekstAttribute(): ?string
+    {
+        return self::kgTekst($this->tezina_uginuca);
+    }
+
+    private static function kgTekst($kg): ?string
+    {
+        if ($kg === null || $kg === '') {
             return null;
         }
 
-        return str_replace('.', ',', rtrim(rtrim(number_format((float) $this->tezina_po_rodjenju, 2, '.', ''), '0'), '.')) . ' kg';
+        return str_replace('.', ',', rtrim(rtrim(number_format((float) $kg, 2, '.', ''), '0'), '.')) . ' kg';
     }
 
     /** Kratak naziv za radnika: "Janje 14 CRVENA" ili broj ovce. */

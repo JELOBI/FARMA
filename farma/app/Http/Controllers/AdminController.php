@@ -264,7 +264,7 @@ class AdminController extends Controller
                 Ovca::whereIn('cips', $cipsovi)->whereNull('razlog_izlaska')->update(['razlog_izlaska' => 'uginuce']);
                 Ovca::whereIn('cips', $cipsovi)->whereNull('datum_izlaska')->update(['datum_izlaska' => today()->toDateString()]);
             } else {
-                $update += ['razlog_izlaska' => null, 'datum_izlaska' => null, 'napomena_izlaska' => null];
+                $update += ['razlog_izlaska' => null, 'datum_izlaska' => null, 'napomena_izlaska' => null, 'tezina_uginuca' => null];
             }
         }
 

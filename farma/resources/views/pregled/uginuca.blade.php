@@ -51,6 +51,7 @@
                             <th scope="col">Majka</th>
                             <th scope="col">Štala / tor</th>
                             <th scope="col">Uzrok</th>
+                            <th scope="col">Težina</th>
                             <th scope="col">Napomena</th>
                             <th scope="col">Unio</th>
                         </tr>
@@ -66,11 +67,12 @@
                                 <td>{{ $o->broj_majke ?: '—' }}</td>
                                 <td class="text-nowrap">{{ $o->smjestaj ?? '—' }}</td>
                                 <td>{{ $o->uzrok_uginuca_naziv ?? '—' }}</td>
+                                <td class="text-nowrap">{{ $o->tezina_uginuca_tekst ?? '—' }}</td>
                                 <td class="small">{{ $o->napomena_izlaska }}</td>
                                 <td>{{ $o->izlazakUnio->name ?? '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="10" class="text-center text-muted py-4">Nema uginuća u ovom periodu.</td></tr>
+                            <tr><td colspan="11" class="text-center text-muted py-4">Nema uginuća u ovom periodu.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

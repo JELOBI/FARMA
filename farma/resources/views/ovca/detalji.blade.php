@@ -150,6 +150,7 @@
             <i class="bi bi-box-arrow-right me-1"></i>
             <strong>Izašla iz stada:</strong> {{ $ovca->razlog_izlaska_naziv }}
             @if($ovca->datum_izlaska) — {{ $ovca->datum_izlaska->format('d.m.Y') }} @endif
+            @if($ovca->tezina_uginuca_tekst) · {{ $ovca->tezina_uginuca_tekst }} @endif
             @if($ovca->napomena_izlaska) <span class="text-muted">({{ $ovca->napomena_izlaska }})</span> @endif
         </div>
     @endif

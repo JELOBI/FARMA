@@ -39,8 +39,9 @@ Janje dobija privremeni broj (npr. `JANJE-20270105-003`). Kasnije mu se dodijeli
    Za janje dodirnite boju markice, upišite broj pa **Traži**.
    Janje nema markicu? **Traži po majci** pokaže janjad te majke.
 2. **Kada?**: **Danas**, **Jučer** ili **Datum…**
-3. **Uzrok** nije obavezan: proliv, upala pluća, zgnječeno, slabo / nije sisalo, nepoznato, drugo.
-4. Dodirnite **Potvrdi uginuće**.
+3. **Težina** nije obavezna: upišite je ako je životinja vagana (npr. 4,5).
+4. **Uzrok** nije obavezan: proliv, upala pluća, zgnječeno, slabo / nije sisalo, nepoznato, drugo.
+5. Dodirnite **Potvrdi uginuće**.
 
 Ovo važi za janjad i za odrasle ovce.
 

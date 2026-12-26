@@ -300,6 +300,7 @@ class OvcaController extends Controller
             'razlog_izlaska'   => null,
             'datum_izlaska'    => null,
             'napomena_izlaska' => null,
+            'tezina_uginuca'   => null,
         ]);
 
         return redirect()->route('ovca.detalji', ['cips' => $cips])
