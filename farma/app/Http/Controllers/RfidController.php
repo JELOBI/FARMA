@@ -36,9 +36,10 @@ class RfidController extends Controller
     public function uparivanje()
     {
         $ukupnoUStadu = Ovca::uStadu()->count();
-        $saRfid       = Ovca::uStadu()->whereNotNull('RFID')->count();
+        $bez          = Ovca::uStadu()->whereNull('RFID')->with(['stalaRel', 'torRel'])->orderBy('stala')->orderBy('cips')->get();
+        $saRfid       = $ukupnoUStadu - $bez->count();
 
-        return view('rfid.uparivanje', compact('ukupnoUStadu', 'saRfid'));
+        return view('rfid.uparivanje', compact('ukupnoUStadu', 'saRfid', 'bez'));
     }
 
     // Snimanje veze RFID ↔ ovca (forma ili JSON)

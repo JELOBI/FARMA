@@ -41,7 +41,8 @@ window.FarmaSkener = (function () {
     }
 
     async function posalji(url, podaci, metoda = 'POST') {
-        const res = await fetch(url, {
+        let res;
+        try { res = await fetch(url, {
             method: metoda,
             headers: {
                 'Content-Type': 'application/json',
@@ -49,7 +50,9 @@ window.FarmaSkener = (function () {
                 'X-CSRF-TOKEN': CSRF,
             },
             body: metoda === 'GET' ? undefined : JSON.stringify(podaci || {}),
-        });
+        }); } catch (e) {
+            return { status: 'greska', poruka: 'Nema veze sa serverom. Provjerite internet i pokušajte ponovo.', _http: 0 };
+        }
         let json = {};
         try { json = await res.json(); } catch (e) {}
         if (res.status === 422 && json.errors) {
@@ -70,6 +73,28 @@ window.FarmaSkener = (function () {
             headers: { 'Accept': 'application/json' },
         });
         return res.ok ? res.json() : [];
+    }
+
+    /**
+     * Pretraga ovce dok se kuca. Čim se unos promijeni, stari pogodak prestaje
+     * važiti, a zakašnjeli odgovor za stari unos se odbacuje — da se markica
+     * nikad ne poveže sa ovcom od prethodnog unosa.
+     */
+    function trazilica(polje, prikazi, naPromjenu) {
+        let tajmer = null, redni = 0;
+        async function trazi() {
+            clearTimeout(tajmer);
+            const moj = ++redni;
+            const ovce = await kandidati(polje.value);
+            if (moj === redni) prikazi(ovce);
+        }
+        polje.addEventListener('input', () => {
+            redni++;
+            naPromjenu();
+            clearTimeout(tajmer);
+            tajmer = setTimeout(trazi, 250);
+        });
+        return trazi;
     }
 
     function esc(s) {
@@ -116,6 +141,6 @@ window.FarmaSkener = (function () {
         kontejner.appendChild(ok);
     }
 
-    return { signal, posalji, kandidati, esc, opisOvce, tastatura };
+    return { signal, posalji, kandidati, trazilica, esc, opisOvce, tastatura };
 })();
 </script>

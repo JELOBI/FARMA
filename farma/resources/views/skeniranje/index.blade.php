@@ -2,46 +2,48 @@
 
 @section('title', 'Režim štale')
 
+@include('partials._stil-panel')
+
 @push('styles')
 <style>
-    .akcija-btn { min-height: 92px; }
-    .akcija-btn i { font-size: 1.8rem; display: block; }
-    .akcija-btn.active { box-shadow: 0 0 0 3px #ffc107 inset; }
+    .akcija-btn { width: 100%; height: 100%; min-height: 92px; background: #fff; border: 1px solid #d5dfd9; border-radius: 12px; color: #1b1f1d; font-weight: 600; padding: 12px 8px; }
+    .akcija-btn i { font-size: 1.8rem; display: block; color: #2d6a4f; }
+    .akcija-btn:hover { border-color: #2d6a4f; background: #f8faf9; }
+    .akcija-btn.active, .akcija-btn.active i { background: #2d6a4f; border-color: #2d6a4f; color: #fff; }
     #ekranSkeniranja .skener-status h5 { margin-bottom: .25rem; }
     .historija-stavka.ponisteno { opacity: .5; text-decoration: line-through; }
 </style>
 @endpush
 
 @section('content')
-<div class="container mt-3 mb-5" style="max-width: 760px;">
+<div class="container mt-4 mb-5" style="max-width: 760px;">
 
     {{-- ── Postavke ───────────────────────────────────────────────────── --}}
     <div id="ekranPostavke">
-        <h4 class="mb-3"><i class="bi bi-upc-scan me-2 text-success"></i>Režim štale</h4>
-        <p class="text-muted">Izaberite šta radite, pa skenirajte ovce jednu za drugom RFID čitačem,
-            barkod markice kamerom (<i class="bi bi-camera"></i>) ili ukucajte zadnjih 5 cifara CIPS-a. Svako skeniranje se odmah upisuje i može se poništiti.</p>
+        <h1 class="h2 fw-bold mb-0">Režim štale</h1>
+        <p class="text-muted">Izaberi šta radiš, pa skeniraj ovce jednu za drugom: RFID čitačem, kamerom ili zadnjih 5 cifara broja. Svaki upis se može poništiti.</p>
 
         <div class="row g-2 mb-3" id="akcije">
             @foreach($akcije as $kljuc => $a)
                 <div class="col-6 col-md-4">
-                    <button type="button" class="btn btn-outline-success w-100 akcija-btn" data-akcija="{{ $kljuc }}">
+                    <button type="button" class="akcija-btn" data-akcija="{{ $kljuc }}" aria-pressed="false">
                         <i class="bi {{ $a['ikona'] }}"></i>{{ $a['naziv'] }}
                     </button>
                 </div>
             @endforeach
         </div>
 
-        <div class="card card-farma mb-3 d-none" id="parametri">
-            <div class="card-body">
+        <div class="panel mb-3 d-none" id="parametri">
+            <div class="panel-tijelo">
                 {{-- Datum (sve osim popisa i pregleda) --}}
                 <div class="mb-3 param param-lijek param-premjestanje param-tezina param-parenje">
-                    <label class="form-label fw-semibold">Datum</label>
+                    <label class="form-label" for="pDatum">Datum</label>
                     <input type="date" class="form-control" id="pDatum" value="{{ now()->format('Y-m-d') }}" max="{{ now()->format('Y-m-d') }}">
                 </div>
 
                 {{-- Lijek --}}
                 <div class="mb-3 param param-lijek">
-                    <label class="form-label fw-semibold">Lijek <span class="text-danger">*</span></label>
+                    <label class="form-label" for="pLijek">Lijek <span class="text-danger">*</span></label>
                     <select class="form-select" id="pLijek">
                         <option value="">— Odaberite lijek —</option>
                         @foreach($lijekovi as $l)
@@ -50,14 +52,14 @@
                     </select>
                 </div>
                 <div class="mb-3 param param-lijek">
-                    <label class="form-label fw-semibold">Doza</label>
+                    <label class="form-label" for="pDoza">Doza</label>
                     <input type="text" class="form-control" id="pDoza" placeholder="npr. 5 ml">
                 </div>
 
                 {{-- Štala / tor --}}
                 <div class="row g-2 mb-3 param param-popis param-premjestanje">
                     <div class="col-6">
-                        <label class="form-label fw-semibold">Štala <span class="text-danger param param-premjestanje">*</span></label>
+                        <label class="form-label" for="pStala">Štala <span class="text-danger param param-premjestanje">*</span></label>
                         <select class="form-select" id="pStala">
                             <option value="">— Sve / odaberite —</option>
                             @foreach($stale as $s)
@@ -66,7 +68,7 @@
                         </select>
                     </div>
                     <div class="col-6">
-                        <label class="form-label fw-semibold">Tor</label>
+                        <label class="form-label" for="pTor">Tor</label>
                         <select class="form-select" id="pTor">
                             <option value="">— Bez tora / svi —</option>
                             @foreach($torovi as $t)
@@ -86,7 +88,7 @@
 
                 {{-- Napomena --}}
                 <div class="mb-3 param param-lijek param-premjestanje param-tezina param-parenje">
-                    <label class="form-label fw-semibold">Napomena <small class="text-muted fw-normal">(za sve skenirane ovce)</small></label>
+                    <label class="form-label" for="pNapomena">Napomena <small class="text-muted fw-normal">(za sve skenirane ovce)</small></label>
                     <input type="text" class="form-control" id="pNapomena" maxlength="255">
                 </div>
 
@@ -101,7 +103,7 @@
     <div id="ekranSkeniranja" class="d-none">
         <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
             <div>
-                <div class="fw-bold fs-5" id="naslovAkcije"></div>
+                <h1 class="h4 fw-bold mb-0" id="naslovAkcije"></h1>
                 <div class="text-muted small" id="opisParametara"></div>
             </div>
             <button type="button" class="btn btn-outline-secondary btn-sm text-nowrap" id="btnPromijeni">
@@ -111,9 +113,9 @@
 
         {{-- Popis: napredak --}}
         <div id="popisNapredak" class="mb-3 d-none">
-            <div class="d-flex justify-content-between small mb-1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
                 <span>Prebrojano: <strong id="popisSkenirano">0</strong> / <span id="popisUkupno">0</span></span>
-                <a href="#" id="btnPreostale" class="text-decoration-none"><i class="bi bi-list-ul me-1"></i>Koje fale?</a>
+                <button type="button" id="btnPreostale" class="brza" aria-expanded="false">Koje fale <b id="popisFali">0</b></button>
             </div>
             <div class="progress" style="height: 14px;">
                 <div class="progress-bar bg-success" id="popisBar" style="width: 0%"></div>
@@ -144,11 +146,8 @@
             <div id="tastaturaKod" class="mt-2"></div>
         </details>
 
-        <div class="card card-farma">
-            <div class="card-header d-flex justify-content-between">
-                <span><i class="bi bi-clock-history me-2"></i>Ova sesija</span>
-                <span class="badge bg-light text-dark" id="brojUspjesnih">0</span>
-            </div>
+        <div class="panel">
+            <div class="panel-naslov"><h2>Upisano sada</h2><span class="oznaka" id="brojUspjesnih">0</span></div>
             <ul class="list-group list-group-flush" id="historija">
                 <li class="list-group-item text-muted small" id="historijaPrazno">Još ništa skenirano.</li>
             </ul>
@@ -204,12 +203,15 @@
     const kod = $('kod'), status = $('status'), panel = $('panel');
     const esc = FarmaSkener.esc;
 
-    let akcija = null, params = {}, zauzet = false, brojUspjesnih = 0, tajmer = null;
+    let akcija = null, params = {}, zauzet = false, ceka = false, brojUspjesnih = 0, tajmer = null;
 
     // ── Postavke ──────────────────────────────────────────────────────────
     function izaberiAkciju(a) {
         akcija = a;
-        document.querySelectorAll('.akcija-btn').forEach(b => b.classList.toggle('active', b.dataset.akcija === a));
+        document.querySelectorAll('.akcija-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.akcija === a);
+            b.setAttribute('aria-pressed', b.dataset.akcija === a);
+        });
         document.querySelectorAll('#parametri .param').forEach(el => {
             el.classList.toggle('d-none', !el.classList.contains('param-' + a));
         });
@@ -297,7 +299,7 @@
     }
 
     async function obradi(dodatno = {}) {
-        if (zauzet) return;
+        if (zauzet) { ceka = !dodatno.cips; return; } // obradi čim prethodno završi
         const unos = kod.value.trim();
         if (!unos && !dodatno.cips) return;
         zauzet = true;
@@ -305,13 +307,12 @@
         zatvoriPanel();
 
         const zahtjev = Object.assign({ akcija, kod: unos }, params, dodatno);
-        let r;
-        try {
-            r = await FarmaSkener.posalji(URL_OBRADI, zahtjev);
-        } catch (e) {
-            r = { status: 'greska', poruka: 'Nema veze sa serverom. Provjerite internet.' };
-        }
+        const r = await FarmaSkener.posalji(URL_OBRADI, zahtjev);
         zauzet = false;
+        const sljedece = ceka;
+        ceka = false;
+        // Prethodna ovca traži odgovor (težina, izbor…): nova se skenira poslije toga
+        if (['treba_tezinu', 'duplikat', 'vise', 'nepoznat_rfid'].includes(r.status)) kod.value = '';
 
         switch (r.status) {
             case 'ok':
@@ -346,13 +347,14 @@
                 prikazi('greska', esc(r.poruka || 'Greška.'));
         }
         fokus();
+        if (sljedece) obradi();
     }
 
     // ── Paneli ────────────────────────────────────────────────────────────
     function zatvoriPanel() { panel.classList.add('d-none'); panel.innerHTML = ''; }
 
     function otvoriPanel(html) {
-        panel.innerHTML = '<div class="card card-farma"><div class="card-body">' + html + '</div></div>';
+        panel.innerHTML = '<div class="panel panel-tijelo">' + html + '</div>';
         panel.classList.remove('d-none');
     }
 
@@ -372,7 +374,7 @@
 
     function panelTezina(ovca) {
         otvoriPanel(
-            '<label class="form-label fw-semibold">Težina (kg) — ' + esc(ovca.cips) + '</label>' +
+            '<label class="form-label" for="tezina">Težina (kg) — ' + esc(ovca.cips) + '</label>' +
             '<input type="text" id="tezina" class="form-control form-control-lg skener-polje mb-2" inputmode="none" autocomplete="off" placeholder="0.0">' +
             '<div id="tastaturaTezina"></div>' +
             '<button type="button" class="btn btn-link mt-2" id="btnOdustani">Odustani</button>');
@@ -405,7 +407,7 @@
             '<div id="tastaturaPovezi"></div>' +
             '<button type="button" class="btn btn-link mt-2" id="btnOdustani">Preskoči ovu ovcu</button>');
         const polje = $('traziOvcu');
-        let jedina = null, t = null;
+        let jedina = null;
 
         async function povezi(cips, zamijeni = false) {
             const r = await FarmaSkener.posalji(URL_POVEZI, { rfid, cips, zamijeni });
@@ -419,8 +421,7 @@
             }
         }
 
-        async function trazi() {
-            const ovce = await FarmaSkener.kandidati(polje.value);
+        const trazi = FarmaSkener.trazilica(polje, ovce => {
             const lista = $('kandidatiPovezi');
             lista.innerHTML = '';
             jedina = ovce.length === 1 ? ovce[0].cips : null;
@@ -432,9 +433,8 @@
                 b.addEventListener('click', () => povezi(o.cips));
                 lista.appendChild(b);
             });
-        }
+        }, () => { jedina = null; $('kandidatiPovezi').innerHTML = ''; });
 
-        polje.addEventListener('input', () => { clearTimeout(t); t = setTimeout(trazi, 250); });
         polje.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); jedina ? povezi(jedina) : trazi(); } });
         FarmaSkener.tastatura($('tastaturaPovezi'), polje, () => jedina ? povezi(jedina) : trazi(), { okTekst: '<i class="bi bi-link-45deg"></i> Poveži' });
         $('btnOdustani').addEventListener('click', () => { zatvoriPanel(); fokus(); });
@@ -470,10 +470,15 @@
     }
 
     // ── Popis: napredak i lista preostalih ────────────────────────────────
+    function prikaziNapredak(skenirano, ukupno) {
+        $('popisSkenirano').textContent = skenirano;
+        $('popisUkupno').textContent = ukupno;
+        $('popisFali').textContent = ukupno - skenirano;
+        $('popisBar').style.width = (ukupno ? Math.round(skenirano * 100 / ukupno) : 0) + '%';
+    }
+
     function azurirajNapredak(p) {
-        $('popisSkenirano').textContent = p.skenirano;
-        $('popisUkupno').textContent = p.ukupno;
-        $('popisBar').style.width = (p.ukupno ? Math.round(p.skenirano * 100 / p.ukupno) : 0) + '%';
+        prikaziNapredak(p.skenirano, p.ukupno);
         if (!$('listaPreostalih').classList.contains('d-none')) ucitajPreostale(true);
     }
 
@@ -484,9 +489,7 @@
         const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
         if (!res.ok) return;
         const d = await res.json();
-        $('popisSkenirano').textContent = d.skenirano;
-        $('popisUkupno').textContent = d.ukupno;
-        $('popisBar').style.width = (d.ukupno ? Math.round(d.skenirano * 100 / d.ukupno) : 0) + '%';
+        prikaziNapredak(d.skenirano, d.ukupno);
         if (!prikaziListu) return;
         const ul = $('listaPreostalih');
         ul.innerHTML = d.preostale.length ? '' : '<li class="list-group-item text-success">Sve ovce su prebrojane.</li>';
@@ -499,6 +502,7 @@
             ul.appendChild(li);
         });
         ul.classList.remove('d-none');
+        $('btnPreostale').setAttribute('aria-expanded', 'true');
     }
 
     // ── Reset popisa (samo administrator, uz saglasnost) ──────────────────
@@ -551,10 +555,11 @@
         $('ekranSkeniranja').classList.add('d-none');
         $('ekranPostavke').classList.remove('d-none');
     });
-    $('btnPreostale').addEventListener('click', e => {
-        e.preventDefault();
+    $('btnPreostale').addEventListener('click', () => {
         const ul = $('listaPreostalih');
-        if (ul.classList.contains('d-none')) ucitajPreostale(true); else ul.classList.add('d-none');
+        if (ul.classList.contains('d-none')) { ucitajPreostale(true); return; }
+        ul.classList.add('d-none');
+        $('btnPreostale').setAttribute('aria-expanded', 'false');
     });
     $('btnTastatura').addEventListener('click', () => {
         kod.setAttribute('inputmode', kod.getAttribute('inputmode') === 'none' ? 'text' : 'none');

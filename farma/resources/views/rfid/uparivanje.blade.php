@@ -1,31 +1,30 @@
 @extends('layouts.app')
 
-@section('title', 'Uparivanje RFID markica')
+@section('title', 'RFID markice')
+
+@include('partials._stil-panel')
 
 @section('content')
 <div class="container mt-4 mb-5" style="max-width: 720px;">
 
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-        <h4 class="mb-0"><i class="bi bi-broadcast me-2 text-success"></i>Uparivanje RFID markica</h4>
-        <span class="badge bg-success fs-6" id="brojac">
-            Sa RFID-om: <span id="saRfid">{{ $saRfid }}</span> / {{ $ukupnoUStadu }}
-        </span>
-    </div>
+    <h1 class="h2 fw-bold mb-0">RFID markice</h1>
+    <p class="text-muted">Skeniraj markicu, ukucaj zadnjih 5 cifara broja ovce i dodirni <b>Poveži</b>. Zatim sljedeća ovca.</p>
 
-    <div class="alert alert-light border small">
-        <strong>Postupak:</strong> 1) skenirajte RFID markicu čitačem &nbsp; 2) ukucajte zadnjih 5 cifara CIPS-a (ili interni broj)
-        &nbsp; 3) potvrdite. Zatim sljedeća ovca.
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span>S RFID-om: <strong id="saRfid">{{ $saRfid }}</strong> / {{ $ukupnoUStadu }}</span>
+        <a href="#bezMarkice" class="brza">Bez RFID-a <b class="bezBroj">{{ $bez->count() }}</b></a>
     </div>
+    <div class="progress mb-3" style="height: 14px;"><div class="progress-bar bg-success" id="rfidBar" style="width: {{ $ukupnoUStadu ? round($saRfid * 100 / $ukupnoUStadu) : 0 }}%"></div></div>
 
-    <div class="card card-farma mb-3">
-        <div class="card-body">
+    <div class="panel mb-3">
+        <div class="panel-tijelo">
 
             {{-- Korak 1: RFID --}}
             <div id="korak1">
-                <label class="form-label fw-semibold">1. Skenirajte RFID markicu</label>
+                <label class="form-label" for="rfid">1. Skeniraj RFID markicu</label>
                 <input type="text" id="rfid" class="form-control form-control-lg skener-polje" autocomplete="off"
                        inputmode="none" placeholder="čekam čitač…">
-                <div class="form-text">Polje mora biti označeno (kliknite u njega) da bi čitač upisao broj.</div>
+                <div class="form-text">Ako čitač ne upisuje broj, dodirni polje pa skeniraj ponovo.</div>
             </div>
 
             {{-- Korak 2: ovca --}}
@@ -39,7 +38,7 @@
                         <i class="bi bi-arrow-counterclockwise me-1"></i>Drugo skeniranje
                     </button>
                 </div>
-                <label class="form-label fw-semibold">2. Zadnjih 5 cifara CIPS-a ili interni broj</label>
+                <label class="form-label" for="trazi">2. Zadnjih 5 cifara broja ili markica (interni broj)</label>
                 <div class="input-group input-group-lg mb-2">
                     <input type="text" id="trazi" class="form-control skener-polje" autocomplete="off" inputmode="none" placeholder="npr. 33669">
                     <button type="button" class="btn btn-outline-secondary" data-barkod="#trazi" title="Skeniraj barkod kamerom">
@@ -57,15 +56,39 @@
         </div>
     </div>
 
-    <div class="card card-farma">
-        <div class="card-header d-flex justify-content-between">
-            <span><i class="bi bi-list-check me-2"></i>Upareno u ovoj sesiji</span>
-            <span class="badge bg-light text-dark" id="brojSesija">0</span>
-        </div>
+    <div class="panel mb-4">
+        <div class="panel-naslov"><h2>Povezano sada</h2><span class="oznaka" id="brojSesija">0</span></div>
         <ul class="list-group list-group-flush" id="historija">
             <li class="list-group-item text-muted small" id="historijaPrazno">Još ništa.</li>
         </ul>
     </div>
+
+    <section id="bezMarkice">
+        <h2 class="h5 fw-bold">Bez RFID-a</h2>
+        @php($poStali = $bez->groupBy(fn ($o) => $o->stalaRel ? $o->stala : 0))
+        <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Štala">
+            <button type="button" class="brza izabrana" data-stala="">Sve <b class="bezBroj">{{ $bez->count() }}</b></button>
+            @foreach($poStali as $idStale => $uStali)
+                <button type="button" class="brza" data-stala="{{ $idStale }}">{{ $idStale ? $uStali->first()->stalaRel->naziv : 'Bez štale' }} <b>{{ $uStali->count() }}</b></button>
+            @endforeach
+        </div>
+        <div class="panel" style="max-height: 460px; overflow-y: auto;">
+            <table class="table table-hover mb-0 align-middle lista-ovaca">
+                <thead><tr><th scope="col">Broj</th><th scope="col">Markica</th><th scope="col">Štala / tor</th></tr></thead>
+                <tbody>
+                    @forelse($bez as $o)
+                        <tr data-cips="{{ $o->cips }}" data-stala="{{ $o->stalaRel ? $o->stala : 0 }}">
+                            <td class="glavna"><a href="{{ route('ovca.detalji', $o->cips) }}" class="veza-zelena">{{ $o->cips }}</a></td>
+                            <td data-naziv="Markica">{{ $o->interni_broj ?: '—' }}</td>
+                            <td>@include('pregled._smjestaj', ['o' => $o])</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="3" class="text-muted">Sve ovce u stadu imaju RFID.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 @endsection
 
@@ -79,6 +102,7 @@
 
     const $ = id => document.getElementById(id);
     const rfid = $('rfid'), trazi = $('trazi'), lista = $('kandidati'), status = $('status');
+    const UKUPNO = {{ $ukupnoUStadu }};
     let trenutniRfid = null, odabrana = null, tajmer = null, brojSesija = 0;
 
     function prikaziStatus(vrsta, html) {
@@ -120,9 +144,7 @@
         trazi.focus();
     }
 
-    async function osvjeziKandidate() {
-        odabrana = null;
-        const ovce = await FarmaSkener.kandidati(trazi.value);
+    const osvjeziKandidate = FarmaSkener.trazilica(trazi, ovce => {
         lista.innerHTML = '';
         if (!ovce.length && trazi.value.trim()) {
             lista.innerHTML = '<div class="list-group-item text-muted">Nema ovce za taj unos.</div>';
@@ -135,8 +157,8 @@
             el.addEventListener('click', () => povezi(o.cips));
             lista.appendChild(el);
         });
-        if (ovce.length === 1) odabrana = ovce[0].cips;
-    }
+        odabrana = ovce.length === 1 ? ovce[0].cips : null;
+    }, () => { odabrana = null; lista.innerHTML = ''; });
 
     async function povezi(cips, zamijeni = false) {
         if (!trenutniRfid || !cips) return;
@@ -144,7 +166,7 @@
         if (r.ok) {
             prikaziStatus('ok', '<i class="bi bi-check-circle-fill me-1"></i>' + FarmaSkener.esc(r.poruka));
             dodajUHistoriju(r.ovca, trenutniRfid);
-            if (r.kod === 'povezano') $('saRfid').textContent = parseInt($('saRfid').textContent, 10) + 1;
+            skiniSaListe(r.ovca.cips);
             korak1();
         } else if (r.kod === 'ima_drugi') {
             if (confirm(r.poruka + '\n\nZamijeniti?')) povezi(cips, true);
@@ -153,13 +175,31 @@
         }
     }
 
+    // Ovca je dobila markicu: skini je s liste i osvježi brojeve (zamjena markice ne mijenja brojeve)
+    function skiniSaListe(cips) {
+        const red = [...document.querySelectorAll('#bezMarkice tr[data-cips]')].find(x => x.dataset.cips === cips);
+        if (!red) return;
+        const dugme = document.querySelector('#bezMarkice .brza[data-stala="' + red.dataset.stala + '"] b');
+        dugme.textContent = Number(dugme.textContent) - 1;
+        red.remove();
+        const bez = document.querySelectorAll('#bezMarkice tr[data-cips]').length;
+        document.querySelectorAll('.bezBroj').forEach(b => b.textContent = bez);
+        $('saRfid').textContent = UKUPNO - bez;
+        $('rfidBar').style.width = Math.round((UKUPNO - bez) * 100 / UKUPNO) + '%';
+    }
+
+    document.querySelectorAll('#bezMarkice .brza').forEach(d => d.addEventListener('click', () => {
+        document.querySelectorAll('#bezMarkice .brza').forEach(x => x.classList.toggle('izabrana', x === d));
+        document.querySelectorAll('#bezMarkice tr[data-cips]').forEach(t => t.classList.toggle('d-none', d.dataset.stala !== '' && t.dataset.stala !== d.dataset.stala));
+    }));
+
     function dodajUHistoriju(ovca, rfidBroj) {
         $('historijaPrazno')?.remove();
         brojSesija++;
         $('brojSesija').textContent = brojSesija;
         const li = document.createElement('li');
         li.className = 'list-group-item d-flex justify-content-between';
-        li.innerHTML = '<a href="' + URL_OVCA + encodeURIComponent(ovca.cips) + '" class="fw-bold text-success text-decoration-none">' + FarmaSkener.esc(ovca.cips) + '</a><span class="font-monospace small">' + FarmaSkener.esc(rfidBroj) + '</span>';
+        li.innerHTML = '<a href="' + URL_OVCA + encodeURIComponent(ovca.cips) + '" class="veza-zelena">' + FarmaSkener.esc(ovca.cips) + '</a><span class="font-monospace small">' + FarmaSkener.esc(rfidBroj) + '</span>';
         $('historija').prepend(li);
     }
 
@@ -169,7 +209,6 @@
         if (rfid.value.replace(/\D/g, '').length >= 10) primiRfid();
     }, 400); });
 
-    trazi.addEventListener('input', () => { clearTimeout(tajmer); tajmer = setTimeout(osvjeziKandidate, 250); });
     trazi.addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); odabrana ? povezi(odabrana) : osvjeziKandidate(); }
         if (e.key === 'Escape') korak1();

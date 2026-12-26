@@ -49,7 +49,7 @@ Broj na RFID markici **nije isti** kao CIPS, pa se svaka markica jednom poveže 
 2. ukucajte zadnjih 5 cifara CIPS-a (ili interni broj),
 3. dodirnite **Poveži**. Zatim sljedeća ovca.
 
-Gore desno se vidi koliko ovaca već ima markicu. Ako se u radu skenira markica koja još nije
+Gore se vidi koliko ovaca već ima markicu, a na dnu je lista **Bez RFID-a**, po štalama. Ako se u radu skenira markica koja još nije
 povezana, aplikacija odmah ponudi povezivanje.
 
 ## 4. Režim štale (meni → Više → Režim štale)
@@ -60,7 +60,7 @@ skenirajte ovce jednu za drugom:
 | Akcija | Šta se upisuje |
 |---|---|
 | Samo pregled | ništa, samo prikaže ovcu i upozorenja (karenca) |
-| Popis / inventura | ovca označena "u štali"; vidi se koliko je prebrojano i **koje fale** |
+| Popis / inventura | ovca označena "u štali"; vidi se koliko je prebrojano i, na dugme **Koje fale**, koje još nisu nađene |
 | Davanje lijeka | lijek, doza i datum; upozori ako je već dobila isti lijek tog dana |
 | Premještanje | nova štala/tor + historija premještanja |
 | Mjerenje težine | nakon skeniranja se ukuca težina; odmah se vidi prirast g/dan |

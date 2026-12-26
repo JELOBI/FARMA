@@ -1,25 +1,29 @@
 @extends('layouts.app')
 
-@section('title', 'Nepoznata RFID markica')
+@section('title', 'Poveži RFID markicu')
+
+@include('partials._stil-panel')
 
 @section('content')
 <div class="container mt-4 mb-5" style="max-width: 720px;">
 
-    <div class="card card-farma mb-4">
-        <div class="card-header"><i class="bi bi-broadcast me-2"></i>RFID markica nije povezana</div>
-        <div class="card-body">
+    <a href="{{ route('rfid.uparivanje') }}" class="small text-secondary text-decoration-none"><i class="bi bi-arrow-left me-1"></i>RFID markice</a>
+    <h1 class="h2 fw-bold mb-0">Poveži RFID markicu</h1>
+    <p class="text-muted">{{ $rfid ? 'Ova markica još nije povezana ni s jednom ovcom. Pronađi ovcu i potvrdi.' : 'Skeniraj markicu, pa potvrdi ovcu.' }}</p>
+
+    <div class="panel mb-4">
+        <div class="panel-tijelo">
             <form method="POST" action="{{ route('rfid.povezi') }}" id="formPovezi">
                 @csrf
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">RFID broj</label>
+                    <label class="form-label" for="rfidPolje">RFID broj</label>
                     <input type="text" name="rfid" id="rfidPolje" class="form-control form-control-lg font-monospace"
                            value="{{ old('rfid', $rfid) }}" inputmode="numeric" autocomplete="off" required
                            placeholder="Skenirajte markicu…">
-                    <div class="form-text">Ova markica još nije povezana ni sa jednom ovcom. Pronađite ovcu i potvrdite.</div>
                 </div>
 
                 <div class="mb-2">
-                    <label class="form-label fw-semibold">Koja je ovca? <small class="text-muted fw-normal">(zadnjih 5 cifara CIPS-a, interni broj ili cijeli CIPS)</small></label>
+                    <label class="form-label" for="trazi">Koja je ovca? <small class="text-muted">(zadnjih 5 cifara broja, markica ili cijeli broj)</small></label>
                     <div class="input-group input-group-lg">
                         <input type="text" id="trazi" class="form-control" inputmode="numeric" autocomplete="off"
                                placeholder="npr. 33669" value="{{ old('cips', $cips) }}">
@@ -46,12 +50,12 @@
         </div>
     </div>
 
-    <div class="card card-farma">
-        <div class="card-body">
-            <h6 class="mb-2"><i class="bi bi-plus-circle me-1 text-success"></i>Nova ovca u sistemu?</h6>
-            <p class="text-muted small mb-2">Ako ovca još nije registrovana, unesite njen CIPS — RFID će biti popunjen u formi.</p>
+    <div class="panel">
+        <div class="panel-naslov"><h2>Ovca još nije upisana?</h2></div>
+        <div class="panel-tijelo">
+            <p class="text-muted small mb-2">Upiši njen broj (CIPS). RFID će već biti popunjen u formi.</p>
             <form class="d-flex gap-2" id="formNova">
-                <input type="text" id="noviCips" class="form-control" placeholder="CIPS nove ovce" required>
+                <input type="text" id="noviCips" class="form-control" aria-label="CIPS nove ovce" placeholder="CIPS nove ovce" required>
                 <button class="btn btn-outline-success text-nowrap" type="submit">Registruj</button>
             </form>
         </div>
@@ -69,7 +73,6 @@
     const btn = document.getElementById('btnPovezi');
     const odabrana = document.getElementById('odabrana');
     const rfidPolje = document.getElementById('rfidPolje');
-    let tajmer = null;
 
     function odaberi(cips) {
         cipsPolje.value = cips;
@@ -78,8 +81,7 @@
         lista.querySelectorAll('.list-group-item').forEach(el => el.classList.toggle('active', el.dataset.cips === cips));
     }
 
-    async function osvjezi() {
-        const ovce = await FarmaSkener.kandidati(trazi.value);
+    const osvjezi = FarmaSkener.trazilica(trazi, ovce => {
         lista.innerHTML = ovce.length ? '' : (trazi.value.trim() ? '<div class="list-group-item text-muted">Nema ovce za taj unos.</div>' : '');
         ovce.forEach(o => {
             const el = document.createElement('button');
@@ -90,10 +92,9 @@
             el.addEventListener('click', () => odaberi(o.cips));
             lista.appendChild(el);
         });
-        if (ovce.length === 1) odaberi(ovce[0].cips);
-    }
+        odaberi(ovce.length === 1 ? ovce[0].cips : '');
+    }, () => { odaberi(''); lista.innerHTML = ''; });
 
-    trazi.addEventListener('input', () => { clearTimeout(tajmer); tajmer = setTimeout(osvjezi, 250); });
     trazi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); osvjezi(); } });
     rfidPolje.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); trazi.focus(); } });
     rfidPolje.addEventListener('input', () => odaberi(cipsPolje.value));
