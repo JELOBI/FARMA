@@ -176,6 +176,15 @@ class Ovca extends Model
         });
     }
 
+    /** Bez tora, ili s torom koji ne pripada njihovoj štali. */
+    public function scopeBezTora($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('ovca_new.tor')
+            ->orWhereNotExists(fn ($s) => $s->selectRaw('1')->from('tor')
+                ->whereColumn('tor.id_tor', 'ovca_new.tor')
+                ->whereColumn('tor.id_stala', 'ovca_new.stala')));
+    }
+
     public function jeUStadu(): bool
     {
         return !$this->uginuce;

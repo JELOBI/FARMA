@@ -38,6 +38,10 @@ class AdminController extends Controller
             fn ($v) => is_scalar($v) && $v !== '');
         $filtriraj = function ($upit) use ($filteri) {
             foreach ($filteri as $polje => $vrijednost) {
+                if ($polje === 'tor' && $vrijednost === 'bez') {
+                    $upit->bezTora();
+                    continue;
+                }
                 $polje === 'cips'
                     ? $upit->where(fn ($q) => $q->where('cips', 'like', "%{$vrijednost}%")->orWhere('interni_broj', 'like', "%{$vrijednost}%"))
                     : $upit->where($polje, $vrijednost);
@@ -321,10 +325,16 @@ class AdminController extends Controller
     }
 
     // Šifarnik lijekova (interval ponavljanja i karenca)
-    public function lijekovi()
+    public function lijekovi(Request $request)
     {
-        $lijekovi = Lijek::withCount('primjene')->orderBy('naziv')->get();
-        return view('admin.lijekovi', compact('lijekovi'));
+        $samoBezKarence = $request->query('prikaz') === 'bez-karence';
+
+        return view('admin.lijekovi', [
+            'lijekovi'       => Lijek::withCount('primjene')->when($samoBezKarence, fn ($q) => $q->bezKarence())->orderBy('naziv')->get(),
+            'samoBezKarence' => $samoBezKarence,
+            'ukupno'         => Lijek::count(),
+            'bezKarence'     => Lijek::bezKarence()->count(),
+        ]);
     }
 
     public function kreirajLijek(Request $request)
@@ -350,10 +360,26 @@ class AdminController extends Controller
             'interval_dana'        => 'nullable|integer|min:1|max:3650',
             'karenca_meso_dana'    => 'nullable|integer|min:0|max:' . LijekPrimjena::MAX_KARENCA_DANA,
             'karenca_mlijeko_dana' => 'nullable|integer|min:0|max:' . LijekPrimjena::MAX_KARENCA_DANA,
+        ], [
+            'naziv.required' => 'Upiši naziv lijeka.',
+            'naziv.unique'   => 'Lijek sa tim nazivom već postoji.',
+            'interval_dana.*' => 'Interval mora biti cijeli broj od 1 do 3650 dana.',
+            'karenca_meso_dana.*' => 'Karenca za meso mora biti cijeli broj od 0 do ' . LijekPrimjena::MAX_KARENCA_DANA . ' dana.',
+            'karenca_mlijeko_dana.*' => 'Karenca za mlijeko mora biti cijeli broj od 0 do ' . LijekPrimjena::MAX_KARENCA_DANA . ' dana.',
         ]);
         $podaci['opis'] = $podaci['opis'] ?? ''; // kolona je NOT NULL
         return $podaci;
     }
+
+    private const PORUKE_KORISNIK = [
+        'name.required'     => 'Upiši ime i prezime.',
+        'email.required'    => 'Upiši email.',
+        'email.email'       => 'Email nije ispravan.',
+        'email.unique'      => 'Korisnik s tim emailom već postoji.',
+        'password.required' => 'Upiši lozinku.',
+        'password.min'      => 'Lozinka mora imati najmanje 6 znakova.',
+        'role.*'            => 'Izaberi ulogu.',
+    ];
 
     // Lista korisnika
     public function korisnici()
@@ -370,29 +396,33 @@ class AdminController extends Controller
             'email'    => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
             'role'     => 'required|in:admin,farmer,worker',
-        ]);
+        ], self::PORUKE_KORISNIK);
         User::create([
             'name'     => $request->name,
             'email'    => $request->email,
             'password' => Hash::make($request->password),
             'role'     => $request->role,
         ]);
-        return redirect()->route('admin.korisnici')->with('success', 'Korisnik uspješno kreiran.');
+        return redirect()->route('admin.korisnici')->with('success', 'Korisnik ' . $request->name . ' je dodan.');
     }
 
     // Ažuriranje korisnika (rola / lozinka)
     public function azurirajKorisnika(Request $request, $id)
     {
         $korisnik = User::findOrFail($id);
+        // Svoju ulogu administrator ne može promijeniti, pa uvijek ostaje bar jedan administrator
+        $svoj = $korisnik->is($request->user());
         $request->validate([
-            'role'     => 'required|in:admin,farmer,worker',
+            'role'     => $svoj ? 'nullable' : 'required|in:admin,farmer,worker',
             'password' => 'nullable|string|min:6',
-        ]);
-        $korisnik->role = $request->role;
+        ], self::PORUKE_KORISNIK);
+        if (!$svoj) {
+            $korisnik->role = $request->role;
+        }
         if ($request->filled('password')) {
             $korisnik->password = Hash::make($request->password);
         }
         $korisnik->save();
-        return redirect()->route('admin.korisnici')->with('success', 'Korisnik ažuriran.');
+        return redirect()->route('admin.korisnici')->with('success', 'Korisnik ' . $korisnik->name . ' je sačuvan.');
     }
 }

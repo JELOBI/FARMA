@@ -20,19 +20,18 @@ class StaleToroviController extends Controller
         $uStadu = fn ($q) => $q->uStadu();
 
         $stale = Stala::withCount(['ovce as u_stadu' => $uStadu, 'ovce as sve_ovce'])
-            ->with(['torovi' => fn ($q) => $q->withCount(['ovce as u_stadu' => $uStadu, 'ovce as sve_ovce'])->redom()])
+            ->with(['torovi' => fn ($q) => $q->withCount([
+                // Samo ovce kojima se slaže i štala, isto kao na listi koju broj otvara
+                'ovce as u_stadu' => fn ($o) => $o->uStadu()->whereColumn('ovca_new.stala', 'tor.id_stala'),
+                'ovce as sve_ovce',
+            ])->redom()])
             ->orderBy('id_stala')
             ->get();
 
         // Ovce u štali bez tora (ili sa torom iz druge štale) — da admin vidi šta treba srediti
         $bezTora = Ovca::uStadu()
             ->whereNotNull('stala')
-            ->where(function ($q) {
-                $q->whereNull('tor')
-                  ->orWhereNotExists(fn ($s) => $s->selectRaw('1')->from('tor')
-                      ->whereColumn('tor.id_tor', 'ovca_new.tor')
-                      ->whereColumn('tor.id_stala', 'ovca_new.stala'));
-            })
+            ->bezTora()
             ->selectRaw('stala, COUNT(*) as broj')
             ->groupBy('stala')
             ->pluck('broj', 'stala');

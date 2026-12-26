@@ -258,7 +258,7 @@ class IzvjestajController extends Controller
             'ukupnoTretmana' => $tretmani->count(),
             'poLijeku' => $poLijeku,
             'lijekovi' => Lijek::orderBy('naziv')->get(),
-            'bezKarence' => Lijek::whereNull('karenca_meso_dana')->whereNull('karenca_mlijeko_dana')->count(),
+            'bezKarence' => Lijek::bezKarence()->count(),
         ]);
     }
 

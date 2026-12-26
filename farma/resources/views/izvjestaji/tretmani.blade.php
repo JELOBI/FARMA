@@ -11,9 +11,9 @@
 
     @if($bezKarence)
         <div class="alert alert-light border small no-print">
-            <i class="bi bi-info-circle me-1"></i>{{ $bezKarence }} lijek(ova) nema unesenu karencu.
+            <i class="bi bi-info-circle me-1"></i>{{ $bezKarence }} lijek(ova) nema unesenu karencu za meso ili mlijeko.
             @if(auth()->user()->isAdmin())
-                <a href="{{ route('admin.lijekovi') }}">Unesite karencu</a> da bi upozorenja radila.
+                <a href="{{ route('admin.lijekovi', ['prikaz' => 'bez-karence']) }}">Unesite karencu</a> da bi upozorenja radila.
             @else
                 Zamolite administratora da je unese.
             @endif

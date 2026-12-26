@@ -62,6 +62,7 @@
                     <label class="form-label small mb-1" for="filter-tor">Tor</label>
                     <select name="tor" id="filter-tor" class="form-select">
                         <option value="">Svi torovi</option>
+                        <option value="bez" @selected(request('tor') === 'bez')>Bez tora</option>
                         @foreach($torovi as $t)
                             <option value="{{ $t->id_tor }}" data-stala="{{ $t->id_stala }}" @selected(request('tor') == $t->id_tor)>{{ $t->naziv }}</option>
                         @endforeach
@@ -849,7 +850,8 @@ tr.row-active .editable-cell.editable-select {
                 ? selectOptions.tor.filter(t => String(t.stala) === String(stalaVal))
                 : selectOptions.tor;
 
-            filterTor.innerHTML = '<option value="">Svi torovi</option>';
+            filterTor.innerHTML = '<option value="">Svi torovi</option><option value="bez">Bez tora</option>';
+            if (selectedTor === 'bez') filterTor.value = 'bez';
             filtered.forEach(t => {
                 const o = document.createElement('option');
                 o.value = t.id;

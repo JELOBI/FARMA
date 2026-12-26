@@ -95,12 +95,20 @@ Ostalo (Režim štale, RFID, puna forma za registraciju, parenja, lijekovi, kori
 
 **Više → Štale i torovi.** Svaka štala ima svoju karticu sa listom torova i brojem ovaca u svakom toru.
 
-- **Nova štala**: lijevo upišite naziv i dodirnite **Dodaj štalu**.
+- **Nova štala**: dugme gore desno, upišite naziv i dodirnite **Sačuvaj**.
 - **Dodaj tor**: na dnu kartice štale upišite naziv (npr. `TOR 13`). Broj torova nije ograničen.
   Isti naziv ne može se ponoviti u istoj štali, ali može u drugoj.
 - **Olovka**: promjena naziva i opisa štale ili tora.
 - **Kanta**: brisanje. Briše se samo prazan tor, i samo štala bez torova. Tor ili štala u kojoj ima
   ili je bilo ovaca ne može se obrisati, ali se može preimenovati.
-- Žuto upozorenje na kartici pokazuje koliko ovaca u toj štali nema tor (ili ima tor iz druge štale).
+- Žuti red **bez tora** pokazuje koliko ovaca u toj štali nema tor (ili ima tor iz druge štale). Klik na broj otvara baš te ovce.
 
 Novi tor se odmah pojavljuje u listi kod unosa janjeta.
+
+## Za administratora: Lijekovi i Korisnici
+
+**Više → Lijekovi i karenca**: dugme **Karenca nije unesena** izdvaja lijekove za koje aplikacija ne može upozoriti.
+Olovka otvara izmjenu. Prazno polje znači da karenca nije poznata, a 0 da je nema.
+
+**Više → Korisnici**: novi korisnik, promjena uloge i nove lozinke. Svoju ulogu administrator ne može promijeniti,
+da farma ne ostane bez administratora.
