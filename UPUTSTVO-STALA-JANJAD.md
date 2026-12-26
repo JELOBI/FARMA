@@ -12,7 +12,7 @@ Dva velika dugmeta:
 - **Novo janje**
 - **Uginuće**
 
-Ispod su **Skeniraj ovcu**, **Pravi brojevi** i lista **Danas si unio**.
+Ispod su **Skeniraj ovcu**, **Pravi brojevi** i lista **Tvoji unosi** (zadnja 24 sata).
 
 ## Novo janje
 
@@ -25,7 +25,7 @@ Ispod su **Skeniraj ovcu**, **Pravi brojevi** i lista **Danas si unio**.
 4. **Za svako janje**: **Muško** ili **Žensko**, pa **Živo** ili **Mrtvo rođeno**.
    Za živo janje dodirnite boju markice i upišite broj sa markice.
    Ako je janje izvagano, upišite **težinu** u kg (npr. `4,5`). Ako nije, ostavite prazno.
-5. **Kada?**: **Danas**, **Jučer** ili **Datum…**.
+5. **Kada i gdje?**: **Danas**, **Jučer** ili **Datum…**.
    **Štala** i **tor** se uzmu od majke, a možete ih promijeniti. Lista torova prikazuje samo
    torove izabrane štale. Ako štala nema nijedan tor, javite administratoru.
 6. Dodirnite **Sačuvaj**.
@@ -47,7 +47,7 @@ Ovo važi za janjad i za odrasle ovce.
 
 ## Greška? Poništi
 
-U listi **Danas si unio** svaki unos ima dugme **Poništi** (24 sata). Poništavanje ne radi ako je
+U listi **Tvoji unosi** svaki unos ima dugme **Poništi** (24 sata). Poništavanje ne radi ako je
 janje u međuvremenu dobilo pravi broj, lijek ili težinu. Tada javite farmeru.
 
 ## Pravi brojevi

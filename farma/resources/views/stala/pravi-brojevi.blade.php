@@ -6,13 +6,11 @@
 
 @section('content')
 <div class="stala-wrap">
-    <div class="stala-naslov">
-        <a href="{{ route('stala.index') }}" class="nazad" aria-label="Nazad"><i class="bi bi-chevron-left"></i></a>
-        <h1>Pravi brojevi</h1>
-    </div>
+    <a href="{{ route('stala.index') }}" class="stala-nazad"><i class="bi bi-arrow-left me-1"></i>Štala</a>
+    <h1 class="h2 fw-bold mb-3">Pravi brojevi</h1>
 
     @if($errors->any())
-        <div class="alert alert-danger">@foreach($errors->all() as $g)<div>{{ $g }}</div>@endforeach</div>
+        <div class="alert alert-danger"><strong>Nije sačuvano:</strong>@foreach($errors->all() as $g)<div>{{ $g }}</div>@endforeach</div>
     @endif
 
     <p class="text-muted">Janjad koja još imaju privremeni broj. Kad janje dobije markicu sa pravim brojem, dodirni ga i skeniraj ili upiši broj.</p>
@@ -26,7 +24,7 @@
         <section class="stala-kartica janje-red" data-trazi="{{ mb_strtolower($o->cips . ' ' . $o->interni_broj . ' ' . $o->broj_majke) }}">
             <div class="d-flex justify-content-between align-items-start gap-2">
                 <div>
-                    <div class="fw-bold fs-5">{{ $o->interni_broj ?: '—' }} <span class="badge text-bg-light border">{{ $o->spolRel->naziv ?? '?' }}</span></div>
+                    <div class="fw-bold fs-5">{{ $o->interni_broj ?: '—' }} <span class="oznaka">{{ $o->spolRel->naziv ?? '?' }}</span></div>
                     <div class="small text-muted">
                         {{ $o->cips }}<br>
                         Rođeno {{ $o->datum_rodjenja?->format('d.m.Y') ?? '—' }}

@@ -13,14 +13,12 @@
 
 @section('content')
 <div class="stala-wrap">
-    <div class="stala-naslov">
-        <a href="{{ route('stala.index') }}" class="nazad" aria-label="Nazad"><i class="bi bi-chevron-left"></i></a>
-        <h1>Novo janje</h1>
-    </div>
+    <a href="{{ route('stala.index') }}" class="stala-nazad"><i class="bi bi-arrow-left me-1"></i>Štala</a>
+    <h1 class="h2 fw-bold mb-3">Novo janje</h1>
 
     @if($errors->any())
         <div class="alert alert-danger">
-            <strong>Provjerite:</strong>
+            <strong>Nije sačuvano:</strong>
             <ul class="mb-0 ps-3">@foreach($errors->all() as $g)<li>{{ $g }}</li>@endforeach</ul>
         </div>
     @endif
@@ -28,11 +26,11 @@
     <form method="POST" action="{{ route('stala.janje.snimi') }}" id="formaJanje" novalidate>
         @csrf
         <input type="hidden" name="majka" id="majkaNacin" value="{{ $majkaNacin }}">
-        <input type="hidden" name="majka_cips" id="majkaCips" value="{{ old('majka_cips') }}">
+        <input type="hidden" name="majka_cips" id="majkaCips" value="{{ $majka['cips'] ?? '' }}">
 
         {{-- 1. Majka --}}
         <section class="stala-kartica">
-            <h2>1. Majka</h2>
+            <h2>Majka</h2>
 
             <div id="majkaOdabrana" class="{{ $majka ? '' : 'd-none' }}">
                 <div class="ovca-kartica mb-2">
@@ -61,8 +59,8 @@
                 <label for="majkaBroj" class="form-label fw-semibold mb-1">Broj majke (nije u bazi)</label>
                 <input type="text" name="majka_broj" id="majkaBroj" class="form-control polje-veliko" value="{{ old('majka_broj') }}" autocomplete="off">
             </div>
-            <div id="majkaNepoznataTekst" class="{{ $majkaNacin === 'nepoznata' ? '' : 'd-none' }} alert alert-secondary py-2 mb-2">
-                Majka nepoznata — janje se upisuje bez majke.
+            <div id="majkaNepoznataTekst" class="{{ $majkaNacin === 'nepoznata' ? '' : 'd-none' }} text-muted mb-2">
+                Janje se upisuje bez majke.
             </div>
 
             <div class="izbori" id="majkaDugmad">
@@ -73,7 +71,7 @@
 
         {{-- 2. Otac --}}
         <section class="stala-kartica">
-            <h2>2. Otac <small>nije obavezno</small></h2>
+            <h2>Otac <small>nije obavezno</small></h2>
             <div class="input-group">
                 <input type="text" name="otac" id="otac" class="form-control polje-veliko" list="oceviLista"
                        value="{{ old('otac') }}" placeholder="Broj ovna" autocomplete="off">
@@ -84,7 +82,7 @@
 
         {{-- 3. Koliko janjadi --}}
         <section class="stala-kartica">
-            <h2>3. Koliko janjadi?</h2>
+            <h2>Koliko janjadi?</h2>
             <div class="izbori" style="--kolona: 3">
                 @for($n = 1; $n <= $maxJanjadi; $n++)
                     <input type="radio" class="btn-check" name="broj" id="broj{{ $n }}" value="{{ $n }}" @checked($broj === $n)>
@@ -124,16 +122,16 @@
                         <input type="text" inputmode="numeric" name="janjad[{{ $i }}][broj]" class="form-control broj-markice"
                                value="{{ old("janjad.$i.broj") }}" aria-label="Broj na markici janjeta {{ $i + 1 }}" placeholder="Broj" autocomplete="off">
                     </div>
-                    <label for="tezina{{ $i }}" class="small text-muted mt-3 mb-1 d-block">Težina (kg) — ako je vagano</label>
+                    <label for="tezina{{ $i }}" class="small text-muted mt-3 mb-1 d-block">Težina (kg), ako je vagano</label>
                     <input type="text" inputmode="decimal" name="janjad[{{ $i }}][tezina]" id="tezina{{ $i }}" class="form-control polje-veliko tezina"
-                           value="{{ old("janjad.$i.tezina") }}" placeholder="npr. 4,5" autocomplete="off" style="max-width: 10rem;">
+                           value="{{ str_replace('.', ',', (string) old("janjad.$i.tezina")) }}" placeholder="npr. 4,5" autocomplete="off" style="max-width: 10rem;">
                 </div>
             </section>
         @endfor
 
         {{-- 5. Kada i gdje --}}
         <section class="stala-kartica">
-            <h2>Kada?</h2>
+            <h2>Kada i gdje?</h2>
             <input type="hidden" name="datum" id="datum" value="{{ $datum }}">
             <div class="izbori mb-2" style="--kolona: 3">
                 <input type="radio" class="btn-check" name="datum_brzo" id="dDanas" value="{{ today()->toDateString() }}" @checked($brzoDatum === 'danas')>
@@ -148,23 +146,24 @@
 
             <label for="stala" class="form-label fw-semibold mb-1">Štala</label>
             <select name="stala" id="stala" class="form-select polje-veliko">
-                <option value="">— izaberi —</option>
+                <option value="">Izaberi</option>
                 @foreach($stale as $s)
                     <option value="{{ $s->id_stala }}" @selected((string) old('stala', $majka['id_stala'] ?? '') === (string) $s->id_stala)>{{ $s->naziv }}</option>
                 @endforeach
             </select>
-            <div class="small text-muted mt-1" id="stalaNapomena">{{ $majka ? 'Preuzeto od majke — promijeni ako treba.' : '' }}</div>
+            <div class="small text-muted mt-1" id="stalaNapomena">{{ $majka ? 'Uzeto od majke. Promijeni ako treba.' : '' }}</div>
 
             <label for="tor" class="form-label fw-semibold mb-1 mt-3">Tor</label>
             <select name="tor" id="tor" class="form-select polje-veliko" data-izabran="{{ old('tor', $majka['id_tor'] ?? '') }}">
-                <option value="">— izaberi —</option>
+                <option value="">Izaberi</option>
                 @foreach($torovi as $t)
                     <option value="{{ $t->id_tor }}" data-stala="{{ $t->id_stala }}">{{ $t->naziv }}</option>
                 @endforeach
             </select>
-            <div class="small text-danger mt-1 d-none" id="nemaTorova">Ova štala nema unesenih torova — javi administratoru.</div>
+            <div class="small text-danger mt-1 d-none" id="nemaTorova">Ova štala nema unesenih torova. Javi administratoru.</div>
         </section>
 
+        <div class="alert alert-danger d-none" id="greske" role="alert" style="white-space: pre-line;"></div>
         <button type="submit" class="btn btn-success btn-sacuvaj" id="sacuvaj">Sačuvaj janje</button>
     </form>
 </div>
@@ -178,9 +177,14 @@
     const forma = $('formaJanje');
     const URL_OCEVI = @json(route('ovca.autocomplete'));
     const SPOL_M = @json(\App\Support\Sifarnik::spolId('M'));
+    const MUSKI = @json($muski);
 
     // ── Majka ───────────────────────────────────────────────────────────
+    let potraga = 0; // zakašnjeli odgovor ne smije promijeniti ono što je radnik u međuvremenu izabrao
+    const poruka = html => { $('majkaRezultati').innerHTML = '<div class="alert alert-warning py-2 mb-0">' + html + '</div>'; FarmaSkener.signal('greska'); };
+
     function postaviNacin(nacin) {
+        potraga++;
         $('majkaNacin').value = nacin;
         const izBaze = nacin === 'baza';
         if (!izBaze) $('majkaCips').value = '';
@@ -193,13 +197,14 @@
     }
 
     function izaberiMajku(o) {
+        if (MUSKI && o.spol === MUSKI) return poruka('<b>' + FarmaSkener.esc(o.cips) + '</b> je muško i ne može biti majka. Provjeri broj.');
         $('majkaCips').value = o.cips;
         $('majkaNaslov').textContent = o.cips;
         $('majkaOpis').textContent = [o.interni_broj ? 'Interni ' + o.interni_broj : null, o.stala, o.u_stadu ? null : (o.izlazak || 'nije u stadu')].filter(Boolean).join(' · ');
         $('majkaRezultati').innerHTML = '';
         if (o.id_stala) {
             $('stala').value = o.id_stala;
-            $('stalaNapomena').textContent = 'Preuzeto od majke — promijeni ako treba.';
+            $('stalaNapomena').textContent = 'Uzeto od majke. Promijeni ako treba.';
             filtrirajTorove(o.id_tor);
         }
         postaviNacin('baza');
@@ -209,17 +214,18 @@
     async function traziMajku(q) {
         q = (q || '').trim();
         if (!q) return;
+        const moja = ++potraga;
         const box = $('majkaRezultati');
         box.innerHTML = '<div class="text-muted small"><span class="spinner-border spinner-border-sm me-1"></span>Tražim…</div>';
-        const lista = await FarmaSkener.kandidati(q);
+        let lista;
+        try { lista = await FarmaSkener.kandidati(q); } catch (e) { lista = null; }
+        if (moja !== potraga) return;
+        if (!lista) return poruka('Nema veze sa serverom. Provjeri internet i pokušaj ponovo.');
         if (lista.length === 1) return izaberiMajku(lista[0]);
         if (!lista.length) {
-            FarmaSkener.signal('greska');
-            box.innerHTML = '<div class="alert alert-warning py-2 mb-0">Nije pronađena ovca „' + FarmaSkener.esc(q) +
-                '". Provjeri broj ili izaberi <b>Nije u bazi</b>.</div>';
-            return;
+            return poruka('Nije pronađena ovca „' + FarmaSkener.esc(q) + '“. Provjeri broj ili izaberi <b>Nije u bazi</b>.');
         }
-        box.innerHTML = '<div class="small text-muted">Pronađeno više — izaberi:</div>';
+        box.innerHTML = '<div class="small text-muted">Pronađeno više. Izaberi pravu:</div>';
         lista.forEach(o => {
             const b = document.createElement('button');
             b.type = 'button';
@@ -248,15 +254,18 @@
     }));
 
     // ── Otac: prijedlozi ovnova dok se kuca ──────────────────────────────
-    let tajmerOtac = null;
+    let tajmerOtac = null, redniOtac = 0;
     $('otac').addEventListener('input', () => {
         clearTimeout(tajmerOtac);
+        const moj = ++redniOtac;
         const q = $('otac').value.trim();
         if (q.length < 2) return;
         tajmerOtac = setTimeout(async () => {
-            const res = await fetch(URL_OCEVI + '?q=' + encodeURIComponent(q) + (SPOL_M ? '&spol=' + SPOL_M : ''), { headers: { Accept: 'application/json' } });
+            let res;
+            try { res = await fetch(URL_OCEVI + '?q=' + encodeURIComponent(q) + (SPOL_M ? '&spol=' + SPOL_M : ''), { headers: { Accept: 'application/json' } }); } catch (e) { return; } // samo prijedlozi
             if (!res.ok) return;
             const lista = await res.json();
+            if (moj !== redniOtac) return;
             $('oceviLista').innerHTML = lista.map(o => '<option value="' + FarmaSkener.esc(o.cips) + '">' + FarmaSkener.esc(o.label) + '</option>').join('');
         }, 250);
     });
@@ -286,7 +295,7 @@
         const stala = $('stala').value;
         const sel = $('tor');
         const prije = izabrani !== undefined ? String(izabrani ?? '') : sel.value;
-        sel.innerHTML = '<option value="">— izaberi —</option>';
+        sel.innerHTML = '<option value="">Izaberi</option>';
         const uStali = sviTorovi.filter(o => o.dataset.stala === stala);
         uStali.forEach(o => sel.appendChild(o));
         sel.value = uStali.some(o => o.value === prije) ? prije : (uStali.length === 1 ? uStali[0].value : '');
@@ -308,7 +317,7 @@
     forma.addEventListener('submit', e => {
         const greske = [];
         const nacin = $('majkaNacin').value;
-        if (nacin === 'baza' && !$('majkaCips').value) greske.push('Izaberi majku, ili dodirni „Nije u bazi" / „Nepoznata".');
+        if (nacin === 'baza' && !$('majkaCips').value) greske.push('Izaberi majku, ili dodirni „Nije u bazi“ ili „Nepoznata“.');
         if (nacin === 'nije_u_bazi' && !$('majkaBroj').value.trim()) greske.push('Upiši broj majke.');
         document.querySelectorAll('.janje-kartica:not(.d-none)').forEach(k => {
             const n = parseInt(k.dataset.i, 10) + 1;
@@ -318,16 +327,26 @@
             const kg = k.querySelector('input.tezina').value.trim().replace(',', '.');
             if (zivo && kg && !(Number(kg) >= 0.3 && Number(kg) <= 20)) greske.push('Janje ' + n + ': težina treba biti broj između 0,3 i 20 kg (npr. 4,5).');
         });
+        if (!$('datum').value) greske.push('Izaberi datum.');
         if (!$('stala').value) greske.push('Izaberi štalu.');
         else if (!$('tor').value) greske.push('Izaberi tor.');
+        $('greske').textContent = greske.join('\n');
+        $('greske').classList.toggle('d-none', !greske.length);
         if (greske.length) {
             e.preventDefault();
             FarmaSkener.signal('greska');
-            alert(greske.join('\n'));
+            $('greske').scrollIntoView({ block: 'center' });
             return;
         }
         $('sacuvaj').disabled = true; // spriječi dvostruko slanje
     });
+
+    // Čitač i tastatura na telefonu šalju Enter: ne smije sačuvati nedovršen unos
+    forma.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); }
+    });
+    // Povratak na stranicu (dugme Nazad) ponovo uključuje dugme
+    window.addEventListener('pageshow', () => { $('sacuvaj').disabled = false; });
 
     osvjeziJanjad();
 })();

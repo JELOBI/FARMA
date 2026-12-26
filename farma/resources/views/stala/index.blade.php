@@ -7,10 +7,8 @@
 @section('content')
 <div class="stala-wrap">
 
-    <div class="mb-3">
-        <div class="text-muted">{{ ucfirst(now()->locale('bs')->isoFormat('dddd, D.M.YYYY.')) }}</div>
-        <h1 class="h3 fw-bold mb-0">Šta unosiš?</h1>
-    </div>
+    <h1 class="h2 fw-bold mb-0">Štala</h1>
+    <p class="text-muted">{{ ucfirst(now()->locale('bs')->isoFormat('dddd, D.M.YYYY.')) }}</p>
 
     <div class="plocice mb-3">
         <a href="{{ route('stala.janje') }}" class="plocica plocica-janje">
@@ -19,21 +17,12 @@
         <a href="{{ route('stala.uginuce') }}" class="plocica plocica-uginuce">
             <i class="bi bi-dash-circle" aria-hidden="true"></i>Uginuće
         </a>
-    </div>
-
-    <div class="plocice mb-3" style="grid-auto-rows: 56px;">
-        <button type="button" class="btn btn-light border btn-veliko" id="skenirajOvcu">
-            <i class="bi bi-upc-scan me-1 text-success"></i>Skeniraj ovcu
-        </button>
-        <a href="{{ route('stala.pravi-brojevi') }}" class="btn btn-veliko d-flex align-items-center justify-content-center"
-           style="background:#fff7dc;border:1px solid #e9cf72;color:#5a4300;">
-            Pravi brojevi
-            @if($cekaBroj)<span class="badge ms-2" style="background:#f2c230;color:#3a2b00;">{{ $cekaBroj }}</span>@endif
-        </a>
+        <button type="button" class="stala-veza" id="skenirajOvcu"><i class="bi bi-upc-scan" aria-hidden="true"></i>Skeniraj ovcu</button>
+        <a href="{{ route('stala.pravi-brojevi') }}" class="stala-veza {{ $cekaBroj ? 'zuta' : '' }}">Pravi brojevi <span>{{ $cekaBroj }}</span></a>
     </div>
 
     <section class="stala-kartica">
-        <h2>Danas si unio <small>{{ $unosi->whereNull('ponisteno_at')->count() }} {{ $unosi->whereNull('ponisteno_at')->count() === 1 ? 'unos' : 'unosa' }}</small></h2>
+        <h2>Tvoji unosi <small>danas {{ $unosi->whereNull('ponisteno_at')->filter(fn ($u) => $u->created_at->isToday())->count() }}</small></h2>
 
         @forelse($unosi as $u)
             <div class="unos-red {{ $u->ponisteno_at ? 'ponisten' : '' }}">
@@ -41,8 +30,8 @@
                 <div class="flex-grow-1" style="min-width:0">
                     <div class="unos-tekst fw-semibold">{{ $u->opis }}</div>
                     <div class="small text-muted">
-                        {{ $u->created_at->format('H:i') }}
-                        @if(!$u->datum->isToday()) · datum {{ $u->datum->format('d.m.') }} @endif
+                        {{ $u->created_at->isToday() ? '' : 'jučer ' }}{{ $u->created_at->format('H:i') }}
+                        @if(!$u->datum->isToday()) · za {{ $u->datum->format('d.m.') }} @endif
                         @if($u->ponisteno_at) · poništeno @endif
                     </div>
                 </div>
@@ -55,12 +44,12 @@
                 @endif
             </div>
         @empty
-            <p class="text-muted mb-0">Danas još nema unosa.</p>
+            <p class="text-muted mb-0">U zadnja 24 sata nema unosa.</p>
         @endforelse
     </section>
 
     @if(auth()->user()->isFarmer())
-        <a href="{{ route('pregled.index') }}" class="d-block text-center"><i class="bi bi-bar-chart-line me-1"></i>Pregled svih unosa</a>
+        <a href="{{ route('pregled.index') }}" class="veza-zelena d-block text-center py-2">Svi unosi su u Pregledu</a>
     @endif
 </div>
 @endsection

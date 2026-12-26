@@ -1,16 +1,17 @@
 {{-- Zajednički izgled ekrana štale: velika dugmad, kartice, izbor boje markice --}}
+@include('partials._stil-panel')
 @push('styles')
 <style>
     .stala-wrap { max-width: 580px; margin: 0 auto; padding: 16px 14px 32px; }
-    .stala-kartica { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
-    .stala-kartica > h2 { font-size: 1.1rem; font-weight: 700; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-    .stala-kartica > h2 small { font-size: .8rem; font-weight: 500; color: #5b6660; }
-    .stala-naslov { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
-    .stala-naslov h1 { font-size: 1.45rem; font-weight: 800; margin: 0; }
-    .stala-naslov .nazad { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: #fff; color: #1b4332; font-size: 1.4rem; text-decoration: none; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    /* Kartica je isti okvir kao .panel, s naslovom u vrhu */
+    .stala-kartica { background: #fff; border: 1px solid #d5dfd9; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .stala-kartica > h2 { font-size: 1.05rem; font-weight: 700; margin: -16px -16px 14px; padding: 12px 16px; border-bottom: 1px solid #e6ebe8; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .stala-kartica > h2 small { font-size: .85rem; font-weight: 500; color: #5b6660; }
+    .stala-nazad { display: inline-flex; align-items: center; min-height: 44px; padding-right: 16px; font-size: .95rem; color: #5b6660; text-decoration: none; }
+    .stala-nazad:hover { color: #1b4332; }
 
     .btn-veliko { min-height: 52px; font-size: 1.05rem; font-weight: 700; border-radius: 12px; }
-    .btn-sacuvaj { min-height: 60px; font-size: 1.2rem; font-weight: 800; border-radius: 14px; width: 100%; }
+    .btn-sacuvaj { min-height: 60px; font-size: 1.2rem; font-weight: 800; border-radius: 12px; width: 100%; }
 
     /* Izbor jednim dodirom (radio kao veliko dugme) */
     .izbori { display: grid; gap: 8px; grid-template-columns: repeat(var(--kolona, 2), minmax(0, 1fr)); }
@@ -28,7 +29,7 @@
     .broj-markice { width: 96px; height: 52px; text-align: center; font-size: 1.4rem; font-weight: 800; border-radius: 12px; }
 
     /* Pronađena ovca */
-    .ovca-kartica { border: 2px solid #2f7a4f; background: #eef6f1; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+    .ovca-kartica { border: 2px solid #2f7a4f; background: #eef6f1; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
     .ovca-kartica.crvena { border-color: #9b1c1c; background: #fdf3f3; }
     .ovca-kartica .ikona { font-size: 1.6rem; color: #2f7a4f; }
     .ovca-kartica.crvena .ikona { color: #9b1c1c; }
@@ -37,14 +38,18 @@
 
     /* Početni ekran */
     .plocice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .plocica { height: 160px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 1.35rem; font-weight: 800; text-decoration: none; }
+    .plocica { height: 140px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 1.35rem; font-weight: 800; text-decoration: none; }
     .plocica i { font-size: 3rem; line-height: 1; }
     .plocica-janje { background: #2f7a4f; color: #fff; }
     .plocica-janje:hover { background: #276843; color: #fff; }
     .plocica-uginuce { background: #fff; color: #9b1c1c; border: 2px solid #9b1c1c; }
     .plocica-uginuce:hover { background: #fdf3f3; color: #9b1c1c; }
+    .stala-veza { min-height: 56px; border: 1px solid #d5dfd9; border-radius: 12px; background: #fff; color: #1b1f1d; font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+    .stala-veza:hover { border-color: #2d6a4f; background: #f8faf9; color: #1b1f1d; }
+    .stala-veza.zuta { background: #fff7dc; border-color: #e0b32e; color: #5a4300; }
     .unos-red { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e6ebe8; }
-    .unos-red:last-child { border-bottom: 0; }
+    .unos-red:first-of-type { padding-top: 0; }
+    .unos-red:last-child { border-bottom: 0; padding-bottom: 0; }
     .unos-tacka { width: 10px; height: 10px; border-radius: 50%; flex: none; }
     .unos-red.ponisten { opacity: .55; }
     .unos-red.ponisten .unos-tekst { text-decoration: line-through; }

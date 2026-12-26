@@ -11,7 +11,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
         <div>
             <h1 class="h2 fw-bold mb-0">Novo janje, puna forma</h1>
-            <div class="text-muted text-break">Ako janje još nema svoj CIPS, uzmi privremeni broj. Farmer ga kasnije zamijeni pravim, na kartonu.</div>
+            <div class="text-muted text-break">Ako janje još nema svoj CIPS, uzmi privremeni broj. Pravi upisuješ kasnije, pod <a class="veza-zelena" href="{{ route('stala.pravi-brojevi') }}">Pravi brojevi</a>.</div>
         </div>
         <a href="{{ route('stala.janje') }}" class="btn btn-outline-success">Brzi unos janjadi</a>
     </div>

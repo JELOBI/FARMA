@@ -11,24 +11,23 @@
 
 @section('content')
 <div class="stala-wrap">
-    <div class="stala-naslov">
-        <a href="{{ route('stala.index') }}" class="nazad" aria-label="Nazad"><i class="bi bi-chevron-left"></i></a>
-        <h1>Uginuće</h1>
-    </div>
+    <a href="{{ route('stala.index') }}" class="stala-nazad"><i class="bi bi-arrow-left me-1"></i>Štala</a>
+    <h1 class="h2 fw-bold mb-3">Uginuće</h1>
 
     @if($errors->any())
         <div class="alert alert-danger">
+            <strong>Nije sačuvano:</strong>
             <ul class="mb-0 ps-3">@foreach($errors->all() as $g)<li>{{ $g }}</li>@endforeach</ul>
         </div>
     @endif
 
     <form method="POST" action="{{ route('stala.uginuce.snimi') }}" id="formaUginuce" novalidate>
         @csrf
-        <input type="hidden" name="cips" id="cips" value="{{ old('cips') }}">
+        <input type="hidden" name="cips" id="cips" value="{{ $ovca['cips'] ?? '' }}">
 
         {{-- 1. Koja životinja --}}
         <section class="stala-kartica">
-            <h2>1. Koja životinja?</h2>
+            <h2>Koja životinja?</h2>
 
             <div id="odabrana" class="{{ $ovca ? '' : 'd-none' }}">
                 <div class="ovca-kartica crvena mb-2">
@@ -64,7 +63,7 @@
                     <button type="button" class="btn btn-outline-success btn-veliko" id="tTrazi">Traži</button>
                 </div>
 
-                <button type="button" class="btn btn-link p-0 mb-2" id="poMajciOtvori">Janje nema markicu? Traži po majci</button>
+                <button type="button" class="btn btn-link veza-zelena p-0 mb-2" id="poMajciOtvori">Janje nema markicu? Traži po majci</button>
                 <div id="poMajci" class="d-none mb-2">
                     <label for="majkaUnos" class="form-label small text-muted mb-1">Broj majke</label>
                     <div class="input-group">
@@ -79,7 +78,7 @@
 
         {{-- 2. Kada --}}
         <section class="stala-kartica">
-            <h2>2. Kada?</h2>
+            <h2>Kada?</h2>
             <input type="hidden" name="datum" id="datum" value="{{ $datum }}">
             <div class="izbori" style="--kolona: 3">
                 <input type="radio" class="btn-check" name="datum_brzo" id="dDanas" value="{{ today()->toDateString() }}" @checked($brzoDatum === 'danas')>
@@ -95,14 +94,14 @@
 
         {{-- 3. Težina --}}
         <section class="stala-kartica">
-            <h2>3. Težina (kg) <small>ako je vagano</small></h2>
+            <h2>Težina (kg) <small>ako je vagano</small></h2>
             <input type="text" inputmode="decimal" name="tezina" id="tezina" class="form-control polje-veliko"
-                   value="{{ old('tezina') }}" placeholder="npr. 4,5" aria-label="Težina uginule životinje u kilogramima" autocomplete="off" style="max-width: 10rem;">
+                   value="{{ str_replace('.', ',', (string) old('tezina')) }}" placeholder="npr. 4,5" aria-label="Težina uginule životinje u kilogramima" autocomplete="off" style="max-width: 10rem;">
         </section>
 
         {{-- 4. Uzrok --}}
         <section class="stala-kartica">
-            <h2>4. Uzrok <small>nije obavezno</small></h2>
+            <h2>Uzrok <small>nije obavezno</small></h2>
             <div class="izbori-red mb-3">
                 @foreach($uzroci as $kljuc => $naziv)
                     <input type="radio" class="btn-check" name="uzrok" id="uzrok_{{ $kljuc }}" value="{{ $kljuc }}" @checked(old('uzrok') === $kljuc)>
@@ -113,6 +112,7 @@
             <textarea name="napomena" id="napomena" rows="2" class="form-control" maxlength="255">{{ old('napomena') }}</textarea>
         </section>
 
+        <div class="alert alert-danger d-none" id="greske" role="alert" style="white-space: pre-line;"></div>
         <button type="submit" class="btn btn-danger btn-sacuvaj" id="sacuvaj" style="background:#9b1c1c;border-color:#9b1c1c;">Potvrdi uginuće</button>
     </form>
 </div>
@@ -126,12 +126,12 @@
     const URL_JANJAD_MAJKE = @json(route('stala.api.janjad-majke'));
     const esc = FarmaSkener.esc;
 
+    let potraga = 0; // zakašnjeli odgovor ne smije izabrati pogrešnu životinju
+    const poruka = html => { $('rezultati').innerHTML = '<div class="alert alert-warning py-2 mb-0">' + html + '</div>'; FarmaSkener.signal('greska'); };
+
     function izaberi(o) {
-        if (!o.u_stadu) {
-            FarmaSkener.signal('greska');
-            alert('Ova životinja je već evidentirana kao izašla iz stada (' + (o.izlazak || '') + ').');
-            return;
-        }
+        potraga++;
+        if (!o.u_stadu) return poruka('<b>' + esc(o.naziv || o.cips) + '</b> više nije u stadu (' + esc(o.izlazak || 'izašla') + ').');
         $('cips').value = o.cips;
         $('odabranaNaslov').textContent = o.naziv || o.cips;
         $('odabranaOpis').textContent = [o.naziv ? o.cips : null, o.interni_broj && !o.naziv ? 'Markica ' + o.interni_broj : null, o.spol, o.stala]
@@ -145,12 +145,8 @@
     function prikazi(lista, prazno) {
         const box = $('rezultati');
         if (lista.length === 1) return izaberi(lista[0]);
-        if (!lista.length) {
-            FarmaSkener.signal('greska');
-            box.innerHTML = '<div class="alert alert-warning py-2 mb-0">' + prazno + '</div>';
-            return;
-        }
-        box.innerHTML = '<div class="small text-muted">Pronađeno više — izaberi:</div>';
+        if (!lista.length) return poruka(prazno);
+        box.innerHTML = '<div class="small text-muted">Pronađeno više. Izaberi pravu:</div>';
         lista.forEach(o => {
             const b = document.createElement('button');
             b.type = 'button';
@@ -162,19 +158,29 @@
         });
     }
 
-    async function trazi(q) {
+    async function dohvati(upit, prazno) {
+        const moja = ++potraga;
+        let lista;
+        try { lista = await upit(); } catch (e) { lista = null; }
+        if (moja !== potraga) return;
+        lista ? prikazi(lista, prazno) : poruka('Nema veze sa serverom. Provjeri internet i pokušaj ponovo.');
+    }
+
+    function trazi(q) {
         q = (q || '').trim();
         if (!q) return;
         $('rezultati').innerHTML = '<div class="text-muted small"><span class="spinner-border spinner-border-sm me-1"></span>Tražim…</div>';
-        prikazi(await FarmaSkener.kandidati(q), 'Nije pronađeno „' + esc(q) + '". Provjeri broj.');
+        dohvati(() => FarmaSkener.kandidati(q), 'Nije pronađeno „' + esc(q) + '“. Provjeri broj.');
     }
 
-    async function traziPoMajci(q) {
+    function traziPoMajci(q) {
         q = (q || '').trim();
         if (!q) return;
         $('rezultati').innerHTML = '<div class="text-muted small"><span class="spinner-border spinner-border-sm me-1"></span>Tražim janjad…</div>';
-        const res = await fetch(URL_JANJAD_MAJKE + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } });
-        prikazi(res.ok ? await res.json() : [], 'Majka „' + esc(q) + '" nema janjadi u stadu.');
+        dohvati(async () => {
+            const res = await fetch(URL_JANJAD_MAJKE + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } });
+            return res.ok ? res.json() : [];
+        }, 'Majka „' + esc(q) + '“ nema janjadi u stadu.');
     }
 
     $('traziDugme').addEventListener('click', () => trazi($('unos').value));
@@ -221,22 +227,28 @@
     });
 
     $('formaUginuce').addEventListener('submit', e => {
-        if (!$('cips').value) {
-            e.preventDefault();
-            FarmaSkener.signal('greska');
-            alert('Prvo izaberi životinju (skeniraj ili ukucaj broj).');
-            return;
-        }
+        const greske = [];
+        if (!$('cips').value) greske.push('Prvo izaberi životinju (skeniraj ili ukucaj broj).');
+        if (!$('datum').value) greske.push('Izaberi datum.');
         const kg = $('tezina').value.trim().replace(',', '.');
-        if (kg && !(Number(kg) >= 0.3 && Number(kg) <= 300)) {
+        if (kg && !(Number(kg) >= 0.3 && Number(kg) <= 300)) greske.push('Težina treba biti broj između 0,3 i 300 kg (npr. 4,5).');
+        $('greske').textContent = greske.join('\n');
+        $('greske').classList.toggle('d-none', !greske.length);
+        if (greske.length) {
             e.preventDefault();
             FarmaSkener.signal('greska');
-            alert('Težina treba biti broj između 0,3 i 300 kg (npr. 4,5).');
-            $('tezina').focus();
+            $('greske').scrollIntoView({ block: 'center' });
             return;
         }
         $('sacuvaj').disabled = true;
     });
+
+    // Čitač i tastatura na telefonu šalju Enter: ne smije sačuvati nedovršen unos
+    $('formaUginuce').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); }
+    });
+    // Povratak na stranicu (dugme Nazad) ponovo uključuje dugme
+    window.addEventListener('pageshow', () => { $('sacuvaj').disabled = false; });
 })();
 </script>
 @endpush

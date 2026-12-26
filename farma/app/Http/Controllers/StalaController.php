@@ -9,6 +9,7 @@ use App\Models\Ovca;
 use App\Models\Parenje;
 use App\Models\Premjestanje;
 use App\Models\Skeniranje;
+use App\Models\Spol;
 use App\Models\Stala;
 use App\Models\StalaUnos;
 use App\Models\Tor;
@@ -33,8 +34,9 @@ class StalaController extends Controller
     {
         $user = $request->user();
 
+        // Svi unosi koji se još mogu poništiti, i oni od sinoć
         $unosi = StalaUnos::where('user_id', $user->id)
-            ->where('created_at', '>=', today())
+            ->where('created_at', '>=', now()->subHours(max(24, (int) config('farma.stala_ponisti_sati', 24))))
             ->latest()
             ->get();
 
@@ -55,6 +57,7 @@ class StalaController extends Controller
             'torovi'    => Tor::redom()->get(),
             'boje'      => config('farma.boje_markica'),
             'majka'     => $majka ? OvcaPretraga::opis($majka) : null,
+            'muski'     => Spol::find(Sifarnik::spolId('M'))?->naziv,
             'unazadDana'=> (int) config('farma.stala_unazad_dana', 60),
             'maxJanjadi'=> (int) config('farma.stala_max_janjadi', 6),
         ]);
@@ -93,31 +96,36 @@ class StalaController extends Controller
         ], [
             'janjad.*.tezina.numeric'   => 'Težina mora biti broj, npr. 4,5.',
             'janjad.*.tezina.between'   => 'Težina janjeta treba biti između 0,3 i 20 kg.',
-            'majka_cips.required_if'    => 'Izaberite majku (skenirajte ili ukucajte broj) ili označite da nije u bazi / nepoznata.',
+            'majka_cips.required_if'    => 'Izaberi majku (skeniraj ili ukucaj broj) ili označi da nije u bazi / nepoznata.',
             'majka_cips.exists'         => 'Majka nije pronađena u bazi.',
-            'majka_broj.required_if'    => 'Upišite broj majke.',
+            'majka_broj.required_if'    => 'Upiši broj majke.',
+            'datum.required'            => 'Izaberi datum.',
+            'datum.date'                => 'Datum nije ispravan.',
             'datum.before_or_equal'     => 'Datum ne može biti u budućnosti.',
-            'datum.after_or_equal'      => 'Datum je predaleko u prošlosti — javite farmeru.',
-            'janjad.size'               => 'Popunite podatke za svako janje.',
+            'datum.after_or_equal'      => 'Datum je predaleko u prošlosti — javi farmeru.',
+            'janjad.size'               => 'Popuni podatke za svako janje.',
             'broj.max'                  => 'Najviše ' . $max . ' janjadi odjednom.',
-            'stala.exists'              => 'Izaberite štalu.',
+            'stala.exists'              => 'Izaberi štalu.',
             'janjad.*.broj.max'         => 'Broj markice je predug.',
-            'janjad.*.spol.required'    => 'Izaberite spol za svako janje.',
-            'janjad.*.zivo.required'    => 'Označite je li janje živo ili mrtvo rođeno.',
-            'janjad.*.broj.required_if' => 'Upišite broj sa markice za svako živo janje.',
+            'janjad.*.spol.required'    => 'Izaberi spol za svako janje.',
+            'janjad.*.zivo.required'    => 'Označi je li janje živo ili mrtvo rođeno.',
+            'janjad.*.broj.required_if' => 'Upiši broj sa markice za svako živo janje.',
         ]);
 
         $majka = $v['majka'] === 'baza' ? Ovca::find($v['majka_cips']) : null;
+        if ($majka && $majka->spol && (int) $majka->spol === Sifarnik::spolId('M')) {
+            throw ValidationException::withMessages(['majka_cips' => $majka->cips . ' je muško i ne može biti majka.']);
+        }
         $stala = $v['stala'] ?? $majka?->stala;
 
         if (!$stala) {
-            throw ValidationException::withMessages(['stala' => 'Izaberite štalu.']);
+            throw ValidationException::withMessages(['stala' => 'Izaberi štalu.']);
         }
 
         // Tor: izabrani (mora biti u toj štali), inače tor majke ako je u istoj štali
         $tor = $v['tor'] ?? ($majka && (int) $majka->stala === (int) $stala ? $majka->tor : null);
         if (!$tor) {
-            throw ValidationException::withMessages(['tor' => 'Izaberite tor.']);
+            throw ValidationException::withMessages(['tor' => 'Izaberi tor.']);
         }
         if ((int) Tor::where('id_tor', $tor)->value('id_stala') !== (int) $stala) {
             throw ValidationException::withMessages(['tor' => 'Izabrani tor nije u toj štali.']);
@@ -211,10 +219,12 @@ class StalaController extends Controller
         ], [
             'tezina.numeric'        => 'Težina mora biti broj, npr. 4,5.',
             'tezina.between'        => 'Težina treba biti između 0,3 i 300 kg.',
-            'cips.required'         => 'Izaberite životinju (skenirajte ili ukucajte broj).',
+            'cips.required'         => 'Izaberi životinju (skeniraj ili ukucaj broj).',
             'cips.exists'           => 'Životinja nije pronađena u bazi.',
+            'datum.required'            => 'Izaberi datum.',
+            'datum.date'                => 'Datum nije ispravan.',
             'datum.before_or_equal' => 'Datum ne može biti u budućnosti.',
-            'datum.after_or_equal'  => 'Datum je predaleko u prošlosti — javite farmeru.',
+            'datum.after_or_equal'  => 'Datum je predaleko u prošlosti — javi farmeru.',
         ]);
 
         $ovca = Ovca::findOrFail($v['cips']);
@@ -285,7 +295,7 @@ class StalaController extends Controller
     public function ponisti(Request $request, StalaUnos $unos)
     {
         if (!$unos->mozePonistiti($request->user())) {
-            return back()->with('error', 'Ovaj unos se više ne može poništiti — javite farmeru.');
+            return back()->with('error', 'Ovaj unos se više ne može poništiti — javi farmeru.');
         }
 
         $greska = $unos->tip === 'janje' ? $this->ponistiJanjad($unos) : $this->ponistiUginuce($unos);
@@ -303,7 +313,7 @@ class StalaController extends Controller
         $ovce    = Ovca::whereIn('cips', $cipsovi)->get();
 
         if ($ovce->count() !== count($cipsovi)) {
-            return 'Janje je u međuvremenu promijenjeno (npr. dobilo pravi broj) — poništavanje nije moguće, javite farmeru.';
+            return 'Janje je u međuvremenu promijenjeno (npr. dobilo pravi broj) — poništavanje nije moguće, javi farmeru.';
         }
 
         $imaDrugihUnosa = LijekPrimjena::whereIn('id_ovca', $cipsovi)->exists()
@@ -313,7 +323,7 @@ class StalaController extends Controller
             || Skeniranje::whereIn('id_ovca', $cipsovi)->whereNull('ponisteno_at')->exists();
 
         if ($imaDrugihUnosa) {
-            return 'Janje već ima druge unose (lijek, težina, skeniranje…) — poništavanje nije moguće, javite farmeru.';
+            return 'Janje već ima druge unose (lijek, težina, skeniranje…) — poništavanje nije moguće, javi farmeru.';
         }
 
         DB::transaction(function () use ($unos, $cipsovi) {
@@ -330,7 +340,7 @@ class StalaController extends Controller
         $ovca = Ovca::find(($unos->ovce ?? [])[0] ?? null);
 
         if (!$ovca || $ovca->jeUStadu()) {
-            return 'Životinja je u međuvremenu promijenjena — poništavanje nije moguće, javite farmeru.';
+            return 'Životinja je u međuvremenu promijenjena — poništavanje nije moguće, javi farmeru.';
         }
 
         DB::transaction(function () use ($ovca, $unos) {
@@ -378,10 +388,10 @@ class StalaController extends Controller
         $request->validate([
             'novi_cips' => ['required', 'string', 'min:4', 'max:255', 'unique:ovca_new,cips', 'not_regex:/^JANJE-/i'],
         ], [
-            'novi_cips.required'  => 'Upišite ili skenirajte pravi broj.',
+            'novi_cips.required'  => 'Upiši ili skeniraj pravi broj.',
             'novi_cips.min'       => 'Broj je prekratak.',
             'novi_cips.unique'    => 'Taj broj već ima druga ovca.',
-            'novi_cips.not_regex' => 'Upišite pravi broj sa markice, ne privremeni.',
+            'novi_cips.not_regex' => 'Upiši pravi broj sa markice, ne privremeni.',
         ]);
 
         PromjenaCipsa::promijeni($ovca->cips, $request->novi_cips);
@@ -418,7 +428,7 @@ class StalaController extends Controller
 
         if ($postoji) {
             throw ValidationException::withMessages([
-                'janjad' => "Markica {$postoji->interni_broj} već postoji ({$postoji->cips}). Provjerite broj i boju.",
+                'janjad' => "Markica {$postoji->interni_broj} već postoji ({$postoji->cips}). Provjeri broj i boju.",
             ]);
         }
     }
