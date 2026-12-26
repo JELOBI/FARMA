@@ -81,6 +81,12 @@ Dugmad s oznakom „(popis)" pokazuju koje su životinje na popisu nađene, koje
 Kod **Izlazaka** možete izabrati i razlog (uginuće, prodaja, klanje), a kod **Tretmana** lijek.
 **Excel** i **Štampaj / PDF** daju ono što je trenutno izabrano.
 
+**Parenja i gravidnost** (administrator, meni **Više**): dugmad dijele parenja na nepotvrđena, 1–2, 3–4. i 5. mjesec
+i završena (ovca se ojanjila, ponovo parena ili izašla iz stada). Za više ovaca odjednom označite kvačice.
+
+**Vakcinacijski kalendar** (administrator, meni **Više**): izaberite lijek i vidite koje ovce nikad nisu tretirane,
+kojima je istekao interval i koje su uredne, s datumom sljedećeg tretmana.
+
 „24 sata" znači jučer i danas, jer se kod rođenja i uginuća upisuje datum, a ne sat.
 
 Ostalo (Režim štale, RFID, puna forma za registraciju, parenja, lijekovi, korisnici) je u meniju **Više**.

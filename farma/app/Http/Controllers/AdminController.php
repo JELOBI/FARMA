@@ -16,6 +16,7 @@ use App\Models\LijekPrimjena;
 use App\Models\Parenje;
 use App\Models\User;
 use App\Support\StadoPrikaz;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -239,92 +240,84 @@ class AdminController extends Controller
     // Pregled parenja i gravidnosti
     public function parenja(Request $request)
     {
-        $query = Parenje::with(['ovca.statusRel', 'ovca.stalaRel', 'ovca.torRel']);
+        $filteri = array_filter($request->only(['q', 'stala', 'datum_parenja_od', 'datum_parenja_do', 'datum_potvrde_od', 'datum_potvrde_do']),
+            fn ($v, $k) => is_string($v) && $v !== '' && (!str_starts_with($k, 'datum') || preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)),
+            ARRAY_FILTER_USE_BOTH);
+        $stanje = $request->query('stanje');
+        $stanje = is_string($stanje) && isset(Parenje::STANJA[$stanje]) ? $stanje : null;
 
-        if ($request->filled('datum_parenja_od')) {
-            $query->where('datum_parenja', '>=', $request->datum_parenja_od);
-        }
-        if ($request->filled('datum_parenja_do')) {
-            $query->where('datum_parenja', '<=', $request->datum_parenja_do);
-        }
-        if ($request->filled('datum_potvrde_od')) {
-            $query->where('datum_potvrde', '>=', $request->datum_potvrde_od);
-        }
-        if ($request->filled('datum_potvrde_do')) {
-            $query->where('datum_potvrde', '<=', $request->datum_potvrde_do);
-        }
-        if ($request->filled('naparene')) {
-            if ($request->naparene === '1') {
-                $query->whereNotNull('datum_potvrde');
-            } elseif ($request->naparene === '0') {
-                $query->whereNull('datum_potvrde');
-            }
-        }
-        if ($request->filled('stala')) {
-            $query->whereHas('ovca', fn($q) => $q->where('stala', $request->stala));
-        }
+        // Isti filteri za listu i za brojeve na dugmadima
+        $upit = function (?string $stanje) use ($filteri) {
+            $f = fn ($k) => $filteri[$k] ?? null;
 
-        $parenja = $query->orderBy('datum_parenja', 'desc')->paginate(50)->withQueryString();
+            return Parenje::query()
+                ->when($f('q'), fn ($q, $t) => $q->where(fn ($w) => $w->where('id_ovca', 'like', "%{$t}%")
+                    ->orWhereHas('ovca', fn ($o) => $o->where('interni_broj', 'like', "%{$t}%"))))
+                ->when($f('stala'), fn ($q, $s) => $q->whereHas('ovca', fn ($o) => $o->where('stala', (int) $s)))
+                ->when($f('datum_parenja_od'), fn ($q, $d) => $q->whereDate('datum_parenja', '>=', $d))
+                ->when($f('datum_parenja_do'), fn ($q, $d) => $q->whereDate('datum_parenja', '<=', $d))
+                ->when($f('datum_potvrde_od'), fn ($q, $d) => $q->whereDate('datum_potvrde', '>=', $d))
+                ->when($f('datum_potvrde_do'), fn ($q, $d) => $q->whereDate('datum_potvrde', '<=', $d))
+                ->when($stanje, fn ($q) => $q->uStanju($stanje));
+        };
 
-        // Sumarni podaci za prikazane rezultate (sve, bez paginacije)
-        $svaPaenja = $query->get();
-        $ukupno       = $svaPaenja->count();
-        $napareneCount = $svaPaenja->whereNotNull('datum_potvrde')->count();
-        $nenaparene   = $ukupno - $napareneCount;
-        $standardna   = $svaPaenja->filter(fn($p) => $p->datum_potvrde && $p->mjesec_gravidnosti < 3)->count();
-        $kvalitetna   = $svaPaenja->filter(fn($p) => $p->datum_potvrde && $p->mjesec_gravidnosti >= 3)->count();
+        $parenja = $upit($stanje)->saIshodom()->with(['ovca.statusRel', 'ovca.stalaRel', 'ovca.torRel'])
+            ->orderByDesc('datum_parenja')->orderByDesc('id')->paginate(50)->withQueryString();
+        $ukupno  = $upit(null)->count();
+        $brojevi = collect(Parenje::STANJA)->map(fn ($naziv, $kljuc) => $upit($kljuc)->count());
+        $stale   = Stala::orderBy('id_stala')->get();
 
-        $stale = Stala::orderBy('naziv')->get();
-
-        return view('admin.parenja', compact(
-            'parenja', 'stale',
-            'ukupno', 'napareneCount', 'nenaparene', 'standardna', 'kvalitetna'
-        ));
+        return view('admin.parenja', compact('parenja', 'stale', 'filteri', 'stanje', 'ukupno', 'brojevi'));
     }
 
     // Vakcinacijski kalendar
     public function vakcinacije(Request $request)
     {
-        $lijekovi  = Lijek::orderBy('naziv')->get();
-        $selLijek  = $request->input('lijek');
-        $lijek     = $selLijek ? $lijekovi->firstWhere('id_lijek', (int) $selLijek) : null;
+        $izbor    = fn (string $k) => is_string($request->query($k)) ? (int) $request->query($k) : 0;
+        $lijekovi = Lijek::orderBy('naziv')->get();
+        $stale    = Stala::orderBy('id_stala')->get();
+        $lijek    = $lijekovi->firstWhere('id_lijek', $izbor('lijek'));
+        $stala    = $izbor('stala') ?: null;
         // Ako interval nije unesen, koristi preporučeni interval lijeka (pa tek onda 30 dana)
-        $selDana   = (int) ($request->input('dana') ?: ($lijek->interval_dana ?? 30));
-        $rezultati = collect();
+        $dana     = min(3650, max(0, $izbor('dana'))) ?: ($lijek?->interval_dana ?: 30);
+        $stanje   = in_array($request->query('stanje'), ['nikad', 'isteklo', 'uredna'], true) ? $request->query('stanje') : null;
+        $sve      = collect();
 
-        if ($selLijek) {
+        if ($lijek) {
             // Svaka živa ovca + datum njene zadnje primjene tog lijeka
-            $zadnje = LijekPrimjena::select('id_ovca', DB::raw('MAX(datum) as zadnji_datum'))
-                ->where('id_lijek', $selLijek)
+            $zadnje = LijekPrimjena::where('id_lijek', $lijek->id_lijek)
                 ->groupBy('id_ovca')
-                ->get()
-                ->keyBy('id_ovca');
+                ->selectRaw('id_ovca, MAX(datum) as zadnji_datum')
+                ->toBase()->pluck('zadnji_datum', 'id_ovca');
 
-            $ziveOvce = Ovca::with(['stalaRel', 'torRel'])
-                ->where(function ($q) { $q->where('uginuce', 0)->orWhereNull('uginuce'); })
-                ->get();
+            $sve = Ovca::uStadu()->with(['stalaRel', 'torRel'])
+                ->when($stala, fn ($q) => $q->where('stala', $stala))
+                ->orderBy('cips')->get()
+                ->map(function ($ovca) use ($zadnje, $dana) {
+                    $zadnji = isset($zadnje[$ovca->cips]) ? Carbon::parse($zadnje[$ovca->cips])->startOfDay() : null;
+                    // Carbon 3: diffInDays je negativan za datum u prošlosti, pa računamo od tretmana do danas
+                    $proslo = $zadnji ? (int) $zadnji->diffInDays(today()) : null;
 
-            $danas = today();
-
-            $rezultati = $ziveOvce->map(function ($ovca) use ($zadnje, $selDana, $danas) {
-                $zadnjiDatum = isset($zadnje[$ovca->cips]) ? $zadnje[$ovca->cips]->zadnji_datum : null;
-                // Carbon 3: diffInDays je negativan ako je datum u prošlosti — računamo od zadnjeg tretmana do danas
-                $danaProslo  = $zadnjiDatum
-                    ? (int) \Carbon\Carbon::parse($zadnjiDatum)->startOfDay()->diffInDays($danas)
-                    : null;
-                return (object)[
-                    'ovca'         => $ovca,
-                    'zadnji_datum' => $zadnjiDatum,
-                    'dana_proslo'  => $danaProslo,
-                    'prekoraceno'  => $danaProslo === null || $danaProslo > $selDana,
-                ];
-            })
-            // Prvo one koje nikad nisu tretirane, pa najduže bez tretmana
-            ->sortByDesc(fn ($r) => $r->dana_proslo === null ? PHP_INT_MAX : $r->dana_proslo)
-            ->values();
+                    return (object) [
+                        'ovca'     => $ovca,
+                        'zadnji'   => $zadnji,
+                        'proslo'   => $proslo,
+                        'sljedeci' => $zadnji?->copy()->addDays($dana),
+                        'stanje'   => $proslo === null ? 'nikad' : ($proslo > $dana ? 'isteklo' : 'uredna'),
+                    ];
+                })
+                // Prvo one koje nikad nisu tretirane, pa najduže bez tretmana
+                ->sortByDesc(fn ($r) => $r->proslo ?? PHP_INT_MAX)
+                ->values();
         }
 
-        return view('admin.vakcinacije', compact('lijekovi', 'selLijek', 'selDana', 'rezultati'));
+        $brojevi   = $sve->countBy('stanje');
+        $rezultati = $stanje ? $sve->where('stanje', $stanje)->values() : $sve;
+
+        return view('admin.vakcinacije', [
+            'lijekovi' => $lijekovi, 'lijek' => $lijek, 'dana' => $dana, 'stale' => $stale, 'stala' => $stala,
+            'stanje' => $stanje, 'brojevi' => $brojevi, 'ukupno' => $sve->count(), 'rezultati' => $rezultati,
+        ]);
     }
 
     // Šifarnik lijekova (interval ponavljanja i karenca)

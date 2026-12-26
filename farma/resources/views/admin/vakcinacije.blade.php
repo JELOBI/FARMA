@@ -1,149 +1,98 @@
 @extends('layouts.app')
 @section('title', 'Vakcinacijski kalendar')
+
+@include('partials._stil-panel')
+
+@php
+    $adresa = fn (?string $s) => route('admin.vakcinacije', array_filter(['lijek' => $lijek?->id_lijek, 'dana' => $dana, 'stala' => $stala, 'stanje' => $s]));
+    $stanja = ['nikad' => 'Nikad tretirane', 'isteklo' => 'Istekao interval', 'uredna' => 'Uredne'];
+@endphp
+
 @section('content')
 <div class="container mt-4 mb-5">
-    <h2 class="mb-4"><i class="bi bi-capsule me-2 text-success"></i>Vakcinacijski kalendar</h2>
-
-    <div class="card card-farma mb-4">
-        <div class="card-header"><i class="bi bi-funnel me-2"></i>Filter</div>
-        <div class="card-body">
-            <form method="GET" action="{{ route('admin.vakcinacije') }}">
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Lijek</label>
-                        <select name="lijek" class="form-select" required>
-                            <option value="">— Odaberite lijek —</option>
-                            @foreach($lijekovi as $l)
-                                <option value="{{ $l->id_lijek }}"
-                                    {{ $selLijek == $l->id_lijek ? 'selected' : '' }}>
-                                    {{ $l->naziv }}
-                                    @if($l->interval_dana) (interval: {{ $l->interval_dana }} dana) @endif
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Prekoračenje (dana)</label>
-                        <input type="number" name="dana" class="form-control" value="{{ $selDana }}" min="1">
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="btn btn-success w-100">
-                            <i class="bi bi-search me-1"></i>Prikaži
-                        </button>
-                    </div>
-                </div>
-            </form>
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+            <h1 class="h2 fw-bold mb-0">Vakcinacijski kalendar</h1>
+            <div class="text-muted">{{ $lijek ? $lijek->naziv . ' · svakih ' . $dana . ' dana · ' . $rezultati->count() . ' u ovom prikazu' : 'Kojim ovcama je vrijeme za tretman' }}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <a href="{{ route('skeniranje.index', ['akcija' => 'lijek']) }}" class="btn btn-success"><i class="bi bi-upc-scan me-1"></i>Daj lijek skeniranjem</a>
+            <a href="{{ route('admin.lijekovi') }}" class="btn btn-outline-success"><i class="bi bi-prescription2 me-1"></i>Lijekovi</a>
         </div>
     </div>
 
-    @if($selLijek && $rezultati->isNotEmpty())
-    {{-- Sumarni prikaz --}}
-    @php
-        $prekoracene = $rezultati->where('prekoraceno', true)->count();
-        $uredne      = $rezultati->where('prekoraceno', false)->count();
-    @endphp
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm" style="border-left: 4px solid #dc3545 !important;">
-                <div class="card-body text-center py-3">
-                    <div class="fs-2 fw-bold text-danger">{{ $prekoracene }}</div>
-                    <div class="text-muted small">Ovce kojima treba tretman</div>
-                </div>
+    <form method="GET" action="{{ route('admin.vakcinacije') }}" class="d-flex flex-wrap align-items-center gap-2 mb-3 no-print">
+        @if($stanje)<input type="hidden" name="stanje" value="{{ $stanje }}">@endif
+        {{-- Novi lijek kreće od svog preporučenog intervala --}}
+        <select name="lijek" class="form-select" style="width: auto; max-width: 100%;" aria-label="Lijek" onchange="if (this.form.dana) this.form.dana.value = ''; this.form.submit()">
+            <option value="">Izaberi lijek…</option>
+            @foreach($lijekovi as $l)
+                <option value="{{ $l->id_lijek }}" @selected($lijek?->id_lijek === $l->id_lijek)>{{ $l->naziv }}{{ $l->interval_dana ? ' (svakih ' . $l->interval_dana . ' dana)' : '' }}</option>
+            @endforeach
+        </select>
+        @if($lijek)
+            <select name="stala" class="form-select" style="width: auto;" aria-label="Štala" onchange="this.form.submit()">
+                <option value="">Sve štale</option>
+                @foreach($stale as $s)
+                    <option value="{{ $s->id_stala }}" @selected($stala === $s->id_stala)>{{ $s->naziv }}</option>
+                @endforeach
+            </select>
+            <div class="input-group" style="width: 310px;">
+                <label class="input-group-text" for="intervalDana">Svakih</label>
+                <input type="number" name="dana" id="intervalDana" class="form-control" value="{{ $dana }}" min="1" max="3650">
+                <span class="input-group-text">dana</span>
+                <button class="btn btn-success">Prikaži</button>
             </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm" style="border-left: 4px solid #198754 !important;">
-                <div class="card-body text-center py-3">
-                    <div class="fs-2 fw-bold text-success">{{ $uredne }}</div>
-                    <div class="text-muted small">Ovce uredne s tretmanom</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm" style="border-left: 4px solid #ffc107 !important;">
-                <div class="card-body text-center py-3">
-                    <div class="fs-2 fw-bold text-warning">{{ $selDana }}</div>
-                    <div class="text-muted small">Dana — postavljeni interval</div>
-                </div>
-            </div>
-        </div>
-    </div>
+        @endif
+    </form>
 
-    <div class="card card-farma">
-        <div class="card-header d-flex justify-content-between">
-            <span><i class="bi bi-table me-2"></i>Status po ovcama</span>
-            <span class="badge bg-light text-dark">{{ $rezultati->count() }} ovaca</span>
+    @if($lijek)
+        <div class="d-flex flex-wrap gap-2 mb-3 no-print" role="group" aria-label="Stanje">
+            <a class="brza {{ $stanje ? '' : 'izabrana' }}" href="{{ $adresa(null) }}">Sve <b>{{ $ukupno }}</b></a>
+            @foreach($stanja as $kljuc => $natpis)
+                <a class="brza {{ $stanje === $kljuc ? 'izabrana' : '' }}" href="{{ $adresa($kljuc) }}">{{ $natpis }} <b>{{ $brojevi[$kljuc] ?? 0 }}</b></a>
+            @endforeach
         </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle">
-                    <thead class="table-dark">
+
+        <section class="panel">
+            <table class="table table-hover mb-0 align-middle lista-ovaca">
+                <thead>
+                    <tr>
+                        <th scope="col">Ovca</th>
+                        <th scope="col">Štala / tor</th>
+                        <th scope="col">Zadnji tretman</th>
+                        <th scope="col">Prošlo</th>
+                        <th scope="col">Sljedeći tretman</th>
+                        <th scope="col">Stanje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($rezultati as $r)
                         <tr>
-                            <th>CIPS</th>
-                            <th>Štala / Tor</th>
-                            <th>Zadnji tretman</th>
-                            <th>Proteklo dana</th>
-                            <th>Status</th>
-                            <th></th>
+                            <td class="glavna">
+                                <a href="{{ route('ovca.detalji', $r->ovca->cips) }}" class="veza-zelena">{{ $r->ovca->cips }}</a>
+                                @if($r->ovca->interni_broj)<div class="small text-muted">{{ $r->ovca->interni_broj }}</div>@endif
+                            </td>
+                            <td>@include('pregled._smjestaj', ['o' => $r->ovca])</td>
+                            <td data-naziv="Zadnji">{{ $r->zadnji?->format('d.m.Y') ?? '—' }}</td>
+                            <td data-naziv="Prošlo">{{ $r->proslo === null ? '—' : $r->proslo . ' d.' }}</td>
+                            <td data-naziv="Sljedeći">{{ $r->sljedeci?->format('d.m.Y') ?? '—' }}</td>
+                            <td><span class="oznaka {{ $r->stanje === 'uredna' ? 'oznaka-zelena' : 'oznaka-zuta' }}">{{ ['nikad' => 'nikad tretirana', 'isteklo' => 'potreban tretman', 'uredna' => 'uredna'][$r->stanje] }}</span></td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($rezultati as $r)
-                        <tr class="{{ $r->prekoraceno ? 'table-danger' : '' }}">
-                            <td>
-                                <a href="{{ route('ovca.detalji', $r->ovca->cips) }}"
-                                   class="fw-bold text-decoration-none text-success">
-                                    {{ $r->ovca->cips }}
-                                </a>
-                            </td>
-                            <td class="text-muted small">
-                                {{ $r->ovca->stalaRel->naziv ?? '—' }}
-                                @if($r->ovca->torRel) / {{ $r->ovca->torRel->naziv }} @endif
-                            </td>
-                            <td>
-                                @if($r->zadnji_datum)
-                                    {{ \Carbon\Carbon::parse($r->zadnji_datum)->format('d.m.Y') }}
-                                @else
-                                    <span class="text-danger fw-bold">Nikad</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if($r->dana_proslo !== null)
-                                    <span class="fw-bold {{ $r->prekoraceno ? 'text-danger' : 'text-success' }}">
-                                        {{ $r->dana_proslo }} dana
-                                    </span>
-                                @else
-                                    <span class="text-muted">—</span>
-                                @endif
-                            </td>
-                            <td>
-                                @if($r->prekoraceno)
-                                    <span class="badge bg-danger">
-                                        <i class="bi bi-exclamation-triangle me-1"></i>Potreban tretman
-                                    </span>
-                                @else
-                                    <span class="badge bg-success">
-                                        <i class="bi bi-check-circle me-1"></i>Uredna
-                                    </span>
-                                @endif
-                            </td>
-                            <td>
-                                <a href="{{ route('ovca.detalji', $r->ovca->cips) }}"
-                                   class="btn btn-sm btn-outline-success">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-    @elseif($selLijek)
-        <div class="alert alert-success border-0">
-            <i class="bi bi-check-circle-fill me-2"></i>Nema ovaca kojima je potreban tretman.
-        </div>
+                    @empty
+                        <tr><td colspan="6" class="text-center text-muted py-4">Nema ovaca za ovaj izbor.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </section>
+    @else
+        <section class="panel"><div class="panel-prazno">
+            @if($lijekovi->isEmpty())
+                Još nema upisanih lijekova. <a href="{{ route('admin.lijekovi') }}" class="veza-zelena">Dodaj lijek</a>
+            @else
+                Izaberi lijek da vidiš kojim ovcama je vrijeme za tretman, koje nikad nisu tretirane i koje su uredne.
+            @endif
+        </div></section>
     @endif
 </div>
 @endsection
