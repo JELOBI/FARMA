@@ -54,30 +54,6 @@
         .badge-ziva {
             background-color: #198754;
         }
-        .search-hero {
-            background: linear-gradient(135deg, #1b4332, #2d6a4f);
-            color: #fff;
-            padding: 4rem 0 3rem;
-            margin-bottom: 2rem;
-        }
-        .search-hero h1 {
-            font-size: 2.5rem;
-            font-weight: 700;
-        }
-        .search-box {
-            max-width: 550px;
-            margin: 0 auto;
-        }
-        .search-box .form-control {
-            border-radius: 30px 0 0 30px;
-            border: none;
-            padding: 0.75rem 1.5rem;
-            font-size: 1.1rem;
-        }
-        .search-box .btn {
-            border-radius: 0 30px 30px 0;
-            padding: 0.75rem 2rem;
-        }
         .stat-card {
             border-left: 4px solid var(--farma-green);
             border-radius: 8px;

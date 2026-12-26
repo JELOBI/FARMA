@@ -2,60 +2,55 @@
 
 @section('title', 'Rezultati pretrage')
 
+@include('partials._stil-panel')
+
+@php
+    $puno = $ovce->count() >= App\Services\OvcaPretraga::MAX_KANDIDATA;
+@endphp
+
 @section('content')
 <div class="container mt-4 mb-5" style="max-width: 900px;">
 
-    <nav aria-label="breadcrumb" class="mb-3">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('ovca.pretraga') }}">Pretraga</a></li>
-            <li class="breadcrumb-item active">„{{ $unos }}"</li>
-        </ol>
-    </nav>
+    <a href="{{ route('ovca.pretraga') }}" class="small text-secondary text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Pretraga</a>
+    <h1 class="h2 fw-bold mb-0 text-break">„{{ $unos }}“</h1>
+    <p class="text-muted">
+        @if($ovce->isEmpty()) Nema ovce s tim brojem.
+        @elseif($puno) Prvih {{ $ovce->count() }} ovaca s tim brojem. Upiši više cifara da suziš izbor.
+        @else Ovaca s tim brojem: {{ $ovce->count() }}. Izaberi pravu.
+        @endif
+    </p>
 
-    @if($ovce->isEmpty())
-        <div class="card card-farma">
-            <div class="card-body text-center py-5">
-                <i class="bi bi-search text-muted" style="font-size: 2.5rem;"></i>
-                <h5 class="mt-3">Nije pronađena nijedna ovca za „{{ $unos }}"</h5>
-                <p class="text-muted mb-4">Tražili smo po CIPS-u, zadnjim ciframa CIPS-a, internom i rednom broju.</p>
-                <div class="d-flex justify-content-center gap-2 flex-wrap">
-                    <a href="{{ route('ovca.pretraga') }}" class="btn btn-outline-secondary">
-                        <i class="bi bi-arrow-left me-1"></i>Nova pretraga
-                    </a>
-                    <a href="{{ route('ovca.registruj.forma', $unos) }}" class="btn btn-success">
-                        <i class="bi bi-plus-circle me-1"></i>Registruj ovcu sa CIPS-om „{{ $unos }}"
-                    </a>
-                </div>
-            </div>
-        </div>
-    @else
-        <div class="card card-farma">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-list-ul me-2"></i>Pronađeno više ovaca za „{{ $unos }}"</span>
-                <span class="badge bg-light text-dark">{{ $ovce->count() }}</span>
-            </div>
-            <div class="list-group list-group-flush">
+    @if($ovce->isNotEmpty())
+        <div class="panel mb-4">
+            <table class="table table-hover align-middle mb-0 lista-ovaca">
+                <thead><tr><th>Broj</th><th>Interni broj</th><th>Spol</th><th>Štala / tor</th><th>RFID</th><th>Stanje</th></tr></thead>
+                <tbody>
                 @foreach($ovce as $o)
-                    <a href="{{ route('ovca.detalji', $o->cips) }}"
-                       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3 {{ $o->jeUStadu() ? '' : 'text-muted' }}">
-                        <div>
-                            <div class="fw-bold fs-5">{{ $o->cips }}</div>
-                            <small>
-                                @if($o->interni_broj) Interni: <strong>{{ $o->interni_broj }}</strong> · @endif
-                                {{ $o->spolRel->naziv ?? '—' }} ·
-                                {{ $o->stalaRel->naziv ?? '—' }}@if($o->torRel) / {{ $o->torRel->naziv }}@endif
-                                @if($o->RFID) · <i class="bi bi-broadcast"></i> RFID @endif
-                            </small>
-                        </div>
-                        @if($o->jeUStadu())
-                            <span class="badge badge-ziva">U stadu</span>
-                        @else
-                            <span class="badge badge-uginula">{{ $o->razlog_izlaska_naziv }}</span>
-                        @endif
-                    </a>
+                    <tr>
+                        <td class="glavna"><a class="veza-zelena" href="{{ route('ovca.detalji', $o->cips) }}">{{ $o->cips }}</a></td>
+                        <td data-naziv="Interni">{{ $o->interni_broj ?: '—' }}</td>
+                        <td data-naziv="Spol">{{ $o->spolRel->naziv ?? '—' }}</td>
+                        <td>@if($o->jeUStadu())@include('pregled._smjestaj')@else{{ $o->stalaRel ? $o->smjestaj : '—' }}@endif</td>
+                        <td data-naziv="RFID">{{ $o->RFID ? 'da' : 'ne' }}</td>
+                        <td>
+                            @if($o->jeUStadu())<span class="oznaka oznaka-zelena">U stadu</span>
+                            @else<span class="oznaka">{{ $o->razlog_izlaska_naziv }}</span>@endif
+                        </td>
+                    </tr>
                 @endforeach
-            </div>
+                </tbody>
+            </table>
         </div>
     @endif
+
+    <div class="panel">
+        <div class="panel-naslov"><h2>Traži ponovo</h2></div>
+        <div class="panel-tijelo">
+            @include('ovca._polje-pretrage', ['vrijednost' => '', 'fokus' => $ovce->isEmpty()])
+            @if($ovce->isEmpty())
+                <p class="mb-0 mt-3">Ako je ovca nova, upiši njen cijeli CIPS i otvara se forma za registraciju.</p>
+            @endif
+        </div>
+    </div>
 </div>
 @endsection

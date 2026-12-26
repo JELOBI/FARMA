@@ -38,6 +38,9 @@ class OvcaController extends Controller
     {
         $request->validate([
             'cips' => 'required|string|max:255',
+        ], [
+            'cips.required' => 'Upiši broj ili skeniraj markicu.',
+            'cips.max'      => 'Broj je predug.',
         ]);
 
         return $this->rezultatPretrage($pretraga->pronadji($request->input('cips')));
@@ -141,8 +144,15 @@ class OvcaController extends Controller
     }
 
     // Forma za registraciju nove ovce
-    public function registrujForma($cips)
+    public function registrujForma(Request $request, $cips)
     {
+        // Broj je već upisan: otvori tu ovcu (ili joj poveži skeniranu markicu)
+        if ($ovca = Ovca::find($cips)) {
+            return $request->filled('rfid')
+                ? redirect()->route('rfid.povezi.forma', ['rfid' => (string) $request->string('rfid'), 'cips' => $ovca->cips])
+                : redirect()->route('ovca.detalji', ['cips' => $ovca->cips]);
+        }
+
         $data = $this->getSelectData();
         return view('ovca.registruj', array_merge(['cips' => $cips], $data));
     }
@@ -150,39 +160,14 @@ class OvcaController extends Controller
     // Snimanje nove ovce
     public function registrujSnimi(Request $request)
     {
-        $request->merge(['RFID' => Rfid::normalizuj($request->input('RFID'))]);
-
-        $request->validate([
-            'cips'             => 'required|string|max:255|unique:ovca_new,cips',
-            'redni_broj'       => 'nullable|string|max:255',
-            'interni_broj'     => 'nullable|string|max:255',
-            'spol'             => 'nullable|integer|exists:spol,id_spol',
-            'broj_oca'         => 'nullable|string|max:255',
-            'broj_majke'       => 'nullable|string|max:255',
-            'datum_rodjenja'   => 'nullable|date',
-            'tezina_po_rodjenju' => 'nullable|numeric',
-            'vrsta'            => 'nullable|integer|exists:vrsta,id_vrsta',
-            'grupa'            => 'nullable|integer|exists:grupa,id_grupa',
-            'broj_janjenja'    => 'nullable|integer',
-            'datumi_janjenja'  => 'nullable|date',
-            'zabiljeska'       => 'nullable|string|max:255',
-            'status'           => 'nullable|integer|exists:status,id_status',
-            'porijeklo'        => 'nullable|integer|exists:porijeklo,id_porijeklo',
-            'klasifikacija'    => 'nullable|integer|exists:klasifikacija,id_klasifikacija',
-            'stala'            => 'nullable|integer|exists:stala,id_stala',
-            'tor'              => 'nullable|integer|exists:tor,id_tor',
-            'RFID'             => ['nullable', 'regex:/^\d{10,16}$/', 'unique:ovca_new,RFID'],
-        ], [
-            'RFID.regex'  => 'RFID mora imati 10–16 cifara.',
-            'RFID.unique' => 'Ova RFID markica je već povezana sa drugom ovcom.',
-        ]);
+        $this->provjeriFormu($request);
 
         Ovca::create($request->only([
             'cips', 'redni_broj', 'interni_broj', 'spol', 'broj_oca', 'broj_majke',
             'datum_rodjenja', 'tezina_po_rodjenju', 'vrsta', 'grupa', 'broj_janjenja',
             'datumi_janjenja', 'zabiljeska', 'status', 'porijeklo', 'klasifikacija',
             'stala', 'tor', 'RFID',
-        ]));
+        ]) + ['unio_id' => $request->user()->id]);
 
         // Ako je unesena majka: poveži janje sa njenim janjenjem.
         // Blizanci (isti period) ne povećavaju broj janjenja dvaput.
@@ -210,32 +195,7 @@ class OvcaController extends Controller
     {
         $ovca = Ovca::findOrFail($cips);
 
-        $request->merge(['RFID' => Rfid::normalizuj($request->input('RFID'))]);
-
-        $request->validate([
-            'redni_broj'       => 'nullable|string|max:255',
-            'interni_broj'     => 'nullable|string|max:255',
-            'spol'             => 'nullable|integer|exists:spol,id_spol',
-            'broj_oca'         => 'nullable|string|max:255',
-            'broj_majke'       => 'nullable|string|max:255',
-            'datum_rodjenja'   => 'nullable|date',
-            'tezina_po_rodjenju' => 'nullable|numeric',
-            'vrsta'            => 'nullable|integer|exists:vrsta,id_vrsta',
-            'grupa'            => 'nullable|integer|exists:grupa,id_grupa',
-            'broj_janjenja'    => 'nullable|integer',
-            'datumi_janjenja'  => 'nullable|date',
-            'zabiljeska'       => 'nullable|string|max:255',
-            'status'           => 'nullable|integer|exists:status,id_status',
-            'porijeklo'        => 'nullable|integer|exists:porijeklo,id_porijeklo',
-            'klasifikacija'    => 'nullable|integer|exists:klasifikacija,id_klasifikacija',
-            'stala'            => 'nullable|integer|exists:stala,id_stala',
-            'tor'              => 'nullable|integer|exists:tor,id_tor',
-            'RFID'             => ['nullable', 'regex:/^\d{10,16}$/',
-                                   Rule::unique('ovca_new', 'RFID')->ignore($ovca->cips, 'cips')],
-        ], [
-            'RFID.regex'  => 'RFID mora imati 10–16 cifara.',
-            'RFID.unique' => 'Ova RFID markica je već povezana sa drugom ovcom.',
-        ]);
+        $this->provjeriFormu($request, $ovca);
 
         $ovca->update($request->only([
             'redni_broj', 'interni_broj', 'spol', 'broj_oca', 'broj_majke',
@@ -358,7 +318,7 @@ class OvcaController extends Controller
         return response()->json($results);
     }
 
-    // Generisanje privremenog CIPS-a za janjetnu
+    // Generisanje privremenog CIPS-a za janje
     public function generirajPrivremeniCips()
     {
         $prefix = 'JANJE-' . now()->format('Ymd') . '-';
@@ -543,6 +503,10 @@ class OvcaController extends Controller
 
         $request->validate([
             'novi_cips' => 'required|string|max:255|unique:ovca_new,cips',
+        ], [
+            'novi_cips.required' => 'Upiši novi CIPS.',
+            'novi_cips.unique'   => 'Ovca s tim CIPS-om već postoji.',
+            'novi_cips.max'      => 'Broj je predug.',
         ]);
 
         $noviCips = $request->novi_cips;
@@ -551,6 +515,58 @@ class OvcaController extends Controller
 
         return redirect()->route('ovca.detalji', ['cips' => $noviCips])
             ->with('success', "CIPS uspješno promijenjen iz {$cips} u {$noviCips}.");
+    }
+
+    // Zajednička provjera pune forme (registracija i izmjena)
+    private function provjeriFormu(Request $request, ?Ovca $ovca = null): void
+    {
+        // Težina se može upisati sa zarezom ("4,5")
+        $tezina = $request->input('tezina_po_rodjenju');
+        $request->merge([
+            'RFID'               => Rfid::normalizuj($request->input('RFID')),
+            'tezina_po_rodjenju' => is_string($tezina) ? str_replace(',', '.', $tezina) : $tezina,
+        ]);
+
+        $tor = ['nullable', 'integer', 'exists:tor,id_tor'];
+        if ($request->filled('stala')) {
+            $tor[2] = Rule::exists('tor', 'id_tor')->where('id_stala', $request->integer('stala'));
+        }
+
+        $rfid = Rule::unique('ovca_new', 'RFID');
+
+        $request->validate(($ovca ? [] : ['cips' => 'required|string|max:255|unique:ovca_new,cips']) + [
+            'redni_broj'         => 'nullable|string|max:255',
+            'interni_broj'       => 'nullable|string|max:255',
+            'spol'               => 'nullable|integer|exists:spol,id_spol',
+            'broj_oca'           => 'nullable|string|max:255',
+            'broj_majke'         => 'nullable|string|max:255',
+            'datum_rodjenja'     => 'nullable|date|before_or_equal:today',
+            'tezina_po_rodjenju' => 'nullable|numeric|min:0',
+            'vrsta'              => 'nullable|integer|exists:vrsta,id_vrsta',
+            'grupa'              => 'nullable|integer|exists:grupa,id_grupa',
+            'broj_janjenja'      => 'nullable|integer|min:0',
+            'datumi_janjenja'    => 'nullable|date|before_or_equal:today',
+            'zabiljeska'         => 'nullable|string|max:255',
+            'status'             => 'nullable|integer|exists:status,id_status',
+            'porijeklo'          => 'nullable|integer|exists:porijeklo,id_porijeklo',
+            'klasifikacija'      => 'nullable|integer|exists:klasifikacija,id_klasifikacija',
+            'stala'              => 'nullable|integer|exists:stala,id_stala',
+            'tor'                => $tor,
+            'RFID'               => ['nullable', 'regex:/^\d{10,16}$/', $ovca ? $rfid->ignore($ovca->cips, 'cips') : $rfid],
+        ], [
+            'cips.required'   => 'Upiši CIPS.',
+            'cips.unique'     => 'Ovca s tim CIPS-om već postoji.',
+            'RFID.regex'      => 'RFID mora imati 10–16 cifara.',
+            'RFID.unique'     => 'Ova RFID markica je već povezana s drugom ovcom.',
+            'tor.exists'      => 'Ovaj tor nije u izabranoj štali.',
+            'before_or_equal' => 'Datum ne može biti u budućnosti.',
+            'date'            => 'Datum nije ispravan.',
+            'numeric'         => 'Upiši broj, npr. 4,5.',
+            'integer'         => 'Upiši cijeli broj.',
+            'min'             => 'Broj ne može biti manji od nule.',
+            'max'             => 'Najviše 255 znakova.',
+            'exists'          => 'Izaberi nešto s liste.',
+        ]);
     }
 
     // Helper: dohvaćanje podataka za select polja
