@@ -253,6 +253,12 @@ class Ovca extends Model
         return $dijelovi ? implode(' · ', $dijelovi) : null;
     }
 
+    /** Smještaj za prikaz; životinja bez štale je jasno označena i kad joj je upisan tor. */
+    public function getSmjestajPrikazAttribute(): string
+    {
+        return $this->stalaRel ? $this->smjestaj : implode(' · ', array_filter(['bez štale', $this->torRel?->naziv]));
+    }
+
     /** Težina po rođenju za prikaz: "4,5 kg". */
     public function getTezinaRodjenjaTekstAttribute(): ?string
     {

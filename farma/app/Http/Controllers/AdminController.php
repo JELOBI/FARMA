@@ -143,43 +143,31 @@ class AdminController extends Controller
     {
         // Brzi prikaz (Janjad, Čeka pravi broj, Bez štale…) — samo žive životinje
         $prikaz = is_string($request->input('prikaz')) && array_key_exists($request->input('prikaz'), StadoPrikaz::PRIKAZI) ? $request->input('prikaz') : null;
-        $query  = ($prikaz ? StadoPrikaz::upit($prikaz, null) : Ovca::query())
-            ->with(['spolRel', 'stalaRel', 'torRel', 'klasifikacijaRel', 'statusRel', 'vrstaRel']);
+        if (!$prikaz && $request->input('uginuce') === '0') {
+            $prikaz = 'sve';
+        }
+        $samoIzasle = !$prikaz && $request->input('uginuce') === '1';
 
-        // Filteri
-        if ($request->filled('cips')) {
-            $trazi = '%' . $request->cips . '%';
-            $query->where(fn ($q) => $q->where('cips', 'like', $trazi)->orWhere('interni_broj', 'like', $trazi));
-        }
-        if ($request->filled('spol')) {
-            $query->where('spol', $request->spol);
-        }
-        if ($request->filled('stala')) {
-            $query->where('stala', $request->stala);
-        }
-        if ($request->filled('tor')) {
-            $query->where('tor', $request->tor);
-        }
-        if ($request->filled('klasifikacija')) {
-            $query->where('klasifikacija', $request->klasifikacija);
-        }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('vrsta')) {
-            $query->where('vrsta', $request->vrsta);
-        }
-        if ($request->filled('uginuce')) {
-            if ($request->uginuce == '1') {
-                $query->where('uginuce', 1);
-            } else {
-                $query->where(function ($q) {
-                    $q->where('uginuce', 0)->orWhereNull('uginuce');
-                });
+        // Filteri važe i za listu i za brojeve na dugmadima, pa se uvijek slažu
+        $filteri = array_filter($request->only(['cips', 'spol', 'stala', 'tor', 'klasifikacija', 'status', 'vrsta']),
+            fn ($v) => is_scalar($v) && $v !== '');
+        $filtriraj = function ($upit) use ($filteri) {
+            foreach ($filteri as $polje => $vrijednost) {
+                $polje === 'cips'
+                    ? $upit->where(fn ($q) => $q->where('cips', 'like', "%{$vrijednost}%")->orWhere('interni_broj', 'like', "%{$vrijednost}%"))
+                    : $upit->where($polje, $vrijednost);
             }
-        }
 
-        $ovce = $query->orderBy('cips')->paginate(25)->withQueryString();
+            return $upit;
+        };
+
+        $ovce = $filtriraj($prikaz ? StadoPrikaz::upit($prikaz, null) : Ovca::query())
+            ->when($samoIzasle, fn ($q) => $q->where('uginuce', 1))
+            ->with(['spolRel', 'stalaRel', 'torRel', 'klasifikacijaRel', 'statusRel', 'vrstaRel'])
+            ->orderBy('cips')->paginate(25)->withQueryString();
+
+        $brojevi = StadoPrikaz::brojevi(null, $filtriraj);
+        $izasle  = $filtriraj(Ovca::where('uginuce', 1))->count();
 
         $spolovi       = Spol::all();
         $stale         = Stala::orderBy('naziv')->get();
@@ -188,13 +176,8 @@ class AdminController extends Controller
         $statusi       = Status::all();
         $vrste         = Vrsta::orderBy('naziv')->get();
 
-        // Brojevi za brze prikaze, za izabranu štalu
-        $stala   = $request->filled('stala') ? (int) $request->stala : null;
-        $brojevi = StadoPrikaz::brojevi($stala);
-        $izasle  = Ovca::where('uginuce', 1)->when($stala, fn ($q) => $q->where('stala', $stala))->count();
-
         return view('admin.ovce', compact(
-            'prikaz', 'brojevi', 'izasle', 'ovce', 'spolovi', 'stale', 'torovi', 'klasifikacije', 'statusi', 'vrste'
+            'prikaz', 'samoIzasle', 'filteri', 'brojevi', 'izasle', 'ovce', 'spolovi', 'stale', 'torovi', 'klasifikacije', 'statusi', 'vrste'
         ));
     }
 

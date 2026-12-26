@@ -6,6 +6,7 @@ use App\Models\Janjenje;
 use App\Models\Ovca;
 use App\Models\Stala;
 use App\Models\StalaUnos;
+use App\Models\Tor;
 use App\Support\CsvIzvoz;
 use App\Support\Sifarnik;
 use App\Support\StadoPrikaz;
@@ -88,13 +89,25 @@ class PregledController extends Controller
         $p      = $this->period($request);
         $stala  = $this->stala($request);
         $spol   = in_array($request->query('spol'), ['M', 'Z', 'bez'], true) ? $request->query('spol') : null;
-        $sva    = $this->janjadUPeriodu($p, $stala);
-        $grupe  = $sva->groupBy(fn (Ovca $o) => match (true) {
+        $stanje = in_array($request->query('stanje'), ['zive', 'izasle', 'ceka-broj'], true) ? $request->query('stanje') : null;
+        $sva    = $this->uzPretragu($this->janjadUPeriodu($p, $stala), $request);
+
+        // Broj na svakom dugmetu računa i drugi izabrani filter, pa odgovara listi koju otvara
+        $uStanju  = fn (Collection $c, ?string $s) => match ($s) {
+            'zive'      => $c->filter(fn (Ovca $o) => $o->jeUStadu()),
+            'izasle'    => $c->filter(fn (Ovca $o) => !$o->jeUStadu()),
+            'ceka-broj' => $c->filter(fn (Ovca $o) => $o->jeUStadu() && $o->imaPrivremeniBroj()),
+            default     => $c,
+        };
+        $poSpolu  = fn (Collection $c) => $c->groupBy(fn (Ovca $o) => match (true) {
             $o->spol && $o->spol === Sifarnik::spolId('M') => 'M',
             $o->spol && $o->spol === Sifarnik::spolId('Z') => 'Z',
             default => 'bez',
         });
-        $janjad = $spol ? $grupe->get($spol, collect()) : $sva;
+        $zaStanje = $uStanju($sva, $stanje);
+        $grupe    = $poSpolu($zaStanje);
+        $zaSpol   = $spol ? $poSpolu($sva)->get($spol, collect()) : $sva;
+        $janjad   = ($spol ? $grupe->get($spol, collect()) : $zaStanje)->values();
 
         if ($request->query('format') === 'csv') {
             return CsvIzvoz::odgovor('janjad', ['Datum rođenja', 'Broj (CIPS)', 'Markica', 'Težina pri rođenju (kg)', 'Spol', 'Majka', 'Otac', 'Štala', 'Tor', 'Stanje', 'Unio', 'Uneseno'],
@@ -112,7 +125,11 @@ class PregledController extends Controller
             'stale'  => Stala::orderBy('id_stala')->get(),
             'janjad' => $janjad,
             'spol'   => $spol,
-            'poSpolu'=> ['' => $sva->count()] + collect(['M', 'Z', 'bez'])->mapWithKeys(fn ($k) => [$k => $grupe->get($k, collect())->count()])->all(),
+            'stanje' => $stanje,
+            'torovi' => Tor::with('stala')->redom()->get(),
+            'suzeno' => $spol || $stanje || $request->filled('q') || $request->filled('tor'),
+            'poStanju' => collect(['', 'zive', 'izasle', 'ceka-broj'])->mapWithKeys(fn ($k) => [$k => $uStanju($zaSpol, $k ?: null)->count()])->all(),
+            'poSpolu'=> ['' => $zaStanje->count()] + collect(['M', 'Z', 'bez'])->mapWithKeys(fn ($k) => [$k => $grupe->get($k, collect())->count()])->all(),
             'mrtvo'  => $this->mrtvoRodjeno($p, $stala),
         ]);
     }
@@ -126,7 +143,7 @@ class PregledController extends Controller
         $uzrok   = $uzrok === 'nije_upisano' || (is_string($uzrok) && isset(Ovca::UZROCI_UGINUCA[$uzrok])) ? $uzrok : null;
 
         // Broj na svakom dugmetu računa i drugi izabrani filter, pa odgovara listi koju otvara
-        $sva      = $this->uginucaUPeriodu($p, $stala);
+        $sva      = $this->uzPretragu($this->uginucaUPeriodu($p, $stala), $request);
         $zaUzrok  = $uzrok ? $sva->filter(fn (Ovca $o) => $this->uzrokKljuc($o) === $uzrok) : $sva;
         $zaVrstu  = $vrsta ? $sva->filter(fn (Ovca $o) => $o->jeJanje() === ($vrsta === 'janjad')) : $sva;
         $uginuca  = $zaUzrok->intersect($zaVrstu)->values();
@@ -153,10 +170,24 @@ class PregledController extends Controller
             'stale'   => Stala::orderBy('id_stala')->get(),
             'vrsta'   => $vrsta,
             'uzrok'   => $uzrok,
+            'torovi'  => Tor::with('stala')->redom()->get(),
             'uginuca' => $uginuca,
             'uzroci'  => $uzroci,
             'poVrsti' => ['' => $zaUzrok->count(), 'janjad' => $janjadi, 'odrasle' => $zaUzrok->count() - $janjadi],
         ]);
+    }
+
+    /** Pretraga (?q= markica, broj ili majka) i tor (?tor=) na listama Janjad i Uginuća. */
+    private function uzPretragu(Collection $ovce, Request $request): Collection
+    {
+        $q   = is_string($request->query('q')) ? trim($request->query('q')) : '';
+        $tor = is_string($request->query('tor')) ? (int) $request->query('tor') : 0;
+
+        return $ovce
+            ->when($q !== '', fn ($c) => $c->filter(fn (Ovca $o) => collect([$o->interni_broj, $o->cips, $o->broj_majke])
+                ->contains(fn ($v) => $v !== null && mb_stripos((string) $v, $q) !== false)))
+            ->when($tor, fn ($c) => $c->filter(fn (Ovca $o) => (int) $o->tor === $tor))
+            ->values();
     }
 
     // ── Podaci ────────────────────────────────────────────────────────────

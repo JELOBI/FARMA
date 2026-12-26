@@ -51,7 +51,7 @@
                         <td data-naziv="Markica">{{ $o->interni_broj ?: '—' }}</td>
                         <td data-naziv="Spol">{{ $o->spolRel->naziv ?? '—' }}</td>
                         <td data-naziv="Starost">{{ $o->starostTekst() ?: '—' }}</td>
-                        <td>@if($o->smjestaj){{ $o->smjestaj }}@else<span class="oznaka oznaka-zuta">bez štale</span>@endif</td>
+                        <td>@include('pregled._smjestaj', ['o' => $o])</td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="text-center text-muted py-4">Nema životinja u ovom prikazu.</td></tr>

@@ -4,46 +4,30 @@
 @section('content')
 <div class="container mt-4 mb-5">
     @include('izvjestaji._zaglavlje', [
-        'naslov' => 'Janjenja i mortalitet janjadi', 'ikona' => 'bi-heart-pulse',
+        'naslov' => 'Janjenja i mortalitet janjadi',
         'podnaslov' => $od->format('d.m.Y') . ' – ' . $do->format('d.m.Y'),
     ])
 
-    <form method="GET" class="card card-farma mb-4 no-print">
-        <div class="card-body row g-2 align-items-end">
-            @include('izvjestaji._period')
-            <div class="col-auto"><button class="btn btn-sm btn-success"><i class="bi bi-funnel me-1"></i>Prikaži</button></div>
-        </div>
-    </form>
+    @include('izvjestaji._period')
 
-    <div class="row g-3 mb-4">
-        @foreach([
-            ['Janjenja', $sazetak['janjenja'], 'success'],
-            ['Janjadi ukupno', $sazetak['janjadi'], 'success'],
-            ['Prosjek po janjenju', number_format($sazetak['prosjek'], 2, ',', ''), 'primary'],
-            ['Blizanci / više', $sazetak['visestruka'], 'primary'],
-            ['Mrtvorođeno', $sazetak['mrtvorodjeno'] . ' (' . number_format($sazetak['mrtvorodjeno_pct'], 1, ',', '') . '%)', 'danger'],
-            ['Uginulo registrovane janjadi', $sazetak['uginulo_janjadi'] . ' / ' . $sazetak['registrovano'] . ' (' . number_format($sazetak['mortalitet'], 1, ',', '') . '%)', 'danger'],
-        ] as [$naziv, $vrijednost, $boja])
-            <div class="col-6 col-md-4 col-xl-2">
-                <div class="card card-farma h-100 border-start border-4 border-{{ $boja }}">
-                    <div class="card-body py-2">
-                        <div class="fs-4 fw-bold">{{ $vrijednost }}</div>
-                        <div class="small text-muted">{{ $naziv }}</div>
-                    </div>
-                </div>
-            </div>
-        @endforeach
+    <div class="brojke mb-3">
+        @include('izvjestaji._brojka', ['vrijednost' => $sazetak['janjenja'], 'natpis' => 'janjenja'])
+        @include('izvjestaji._brojka', ['vrijednost' => $sazetak['janjadi'], 'natpis' => 'janjadi ukupno'])
+        @include('izvjestaji._brojka', ['vrijednost' => number_format($sazetak['prosjek'], 2, ',', ''), 'natpis' => 'prosjek po janjenju'])
+        @include('izvjestaji._brojka', ['vrijednost' => $sazetak['visestruka'], 'natpis' => 'blizanci ili više'])
+        @include('izvjestaji._brojka', ['vrijednost' => $sazetak['mrtvorodjeno'] . ' (' . number_format($sazetak['mrtvorodjeno_pct'], 1, ',', '') . ' %)', 'natpis' => 'mrtvorođeno', 'ton' => $sazetak['mrtvorodjeno'] ? 'crvena' : 'nula'])
+        @include('izvjestaji._brojka', ['vrijednost' => $sazetak['uginulo_janjadi'] . ' / ' . $sazetak['registrovano'] . ' (' . number_format($sazetak['mortalitet'], 1, ',', '') . ' %)', 'natpis' => 'uginulo od registrovane janjadi', 'ton' => $sazetak['uginulo_janjadi'] ? 'crvena' : 'nula'])
     </div>
     @if($sazetak['uginulo_janjadi'])
         <p class="small text-muted">Od uginule janjadi, {{ $sazetak['uginulo_do_30'] }} je uginulo u prvih 30 dana života (gdje je datum uginuća poznat).</p>
     @endif
 
-    <div class="card card-farma mb-4">
-        <div class="card-header"><i class="bi bi-calendar3 me-2"></i>Po mjesecima</div>
-        <div class="card-body p-0">
+    <div class="panel mb-4">
+        <div class="panel-naslov"><h2>Po mjesecima</h2></div>
+        <div class="panel-tabela">
             <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <table class="table table-hover mb-0">
+                    <thead>
                         <tr>
                             <th>Mjesec</th>
                             <th class="text-end">Janjenja</th>
@@ -65,7 +49,7 @@
                             </tr>
                         @endforeach
                     </tbody>
-                    <tfoot class="table-dark">
+                    <tfoot class="zbir">
                         <tr>
                             <th>Ukupno</th>
                             <th class="text-end">{{ $mjeseci->sum('janjenja') }}</th>
@@ -80,22 +64,22 @@
         </div>
     </div>
 
-    <div class="card card-farma">
-        <div class="card-header d-flex justify-content-between">
-            <span><i class="bi bi-list-ul me-2"></i>Sva janjenja u periodu</span>
-            <span class="badge bg-light text-dark">{{ $janjenja->count() }}</span>
+    <div class="panel">
+        <div class="panel-naslov">
+            <h2>Sva janjenja u periodu</h2>
+            <span class="oznaka">{{ $janjenja->count() }}</span>
         </div>
-        <div class="card-body p-0">
+        <div class="panel-tabela">
             <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light">
+                <table class="table table-hover mb-0">
+                    <thead>
                         <tr><th>Datum</th><th>Majka</th><th>Štala</th><th class="text-end">Janjadi</th><th class="text-end">Mrtvih</th><th>Napomena</th></tr>
                     </thead>
                     <tbody>
                         @forelse($janjenja as $j)
                             <tr>
                                 <td>{{ $j->datum->format('d.m.Y') }}</td>
-                                <td><a href="{{ route('ovca.detalji', $j->id_majka) }}" class="fw-semibold text-success text-decoration-none">{{ $j->id_majka }}</a>
+                                <td><a href="{{ route('ovca.detalji', $j->id_majka) }}" class="veza-zelena">{{ $j->id_majka }}</a>
                                     @if($j->majka?->interni_broj)<small class="text-muted">({{ $j->majka->interni_broj }})</small>@endif</td>
                                 <td>{{ $j->majka->stalaRel->naziv ?? '—' }}</td>
                                 <td class="text-end">{{ $j->broj_janjadi }}</td>

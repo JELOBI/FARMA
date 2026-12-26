@@ -4,15 +4,14 @@
 @section('content')
 <div class="container-fluid mt-4 mb-5 px-md-4">
     @include('izvjestaji._zaglavlje', [
-        'naslov' => 'Registar ovaca', 'ikona' => 'bi-journal-text',
+        'naslov' => 'Registar ovaca',
         'podnaslov' => $ovce->count() . ' ovaca' . (request()->boolean('sve') ? ' (uključujući izašle)' : ' u stadu') . ' · stanje na dan ' . now()->format('d.m.Y'),
     ])
 
-    <form method="GET" class="card card-farma mb-3 no-print">
-        <div class="card-body row g-2 align-items-end">
+    <form method="GET" class="mb-3 no-print">
+        <div class="row g-2 align-items-center">
             <div class="col-6 col-md-3">
-                <label class="form-label fw-semibold small mb-1">Štala</label>
-                <select name="stala" class="form-select form-select-sm">
+                <select name="stala" class="form-select" aria-label="Štala" onchange="this.form.submit()">
                     <option value="">Sve štale</option>
                     @foreach($stale as $s)
                         <option value="{{ $s->id_stala }}" {{ request('stala') == $s->id_stala ? 'selected' : '' }}>{{ $s->naziv }}</option>
@@ -20,9 +19,8 @@
                 </select>
             </div>
             <div class="col-6 col-md-2">
-                <label class="form-label fw-semibold small mb-1">Spol</label>
-                <select name="spol" class="form-select form-select-sm">
-                    <option value="">Svi</option>
+                <select name="spol" class="form-select" aria-label="Spol" onchange="this.form.submit()">
+                    <option value="">Svi spolovi</option>
                     @foreach($spolovi as $s)
                         <option value="{{ $s->id_spol }}" {{ request('spol') == $s->id_spol ? 'selected' : '' }}>{{ $s->naziv }}</option>
                     @endforeach
@@ -30,19 +28,18 @@
             </div>
             <div class="col-auto">
                 <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="sve" value="1" id="sve" {{ request()->boolean('sve') ? 'checked' : '' }}>
-                    <label class="form-check-label small" for="sve">Uključi i izašle iz stada</label>
+                    <input class="form-check-input" type="checkbox" name="sve" value="1" id="sve" onchange="this.form.submit()" {{ request()->boolean('sve') ? 'checked' : '' }}>
+                    <label class="form-check-label" for="sve">Uključi i izašle iz stada</label>
                 </div>
             </div>
-            <div class="col-auto"><button class="btn btn-sm btn-success"><i class="bi bi-funnel me-1"></i>Prikaži</button></div>
         </div>
     </form>
 
-    <div class="card card-farma">
-        <div class="card-body p-0">
+    <div class="panel">
+        <div class="panel-tabela">
             <div class="table-responsive">
-                <table class="table table-sm table-hover table-striped mb-0 small">
-                    <thead class="table-light">
+                <table class="table table-sm table-hover mb-0 small">
+                    <thead>
                         <tr>
                             <th>#</th><th>CIPS</th><th>RFID</th><th>Interni</th><th>Spol</th><th>Rođena</th><th class="text-end">Mj.</th>
                             <th>Vrsta</th><th>Majka</th><th>Otac</th><th>Štala / Tor</th><th>Status</th>
@@ -52,7 +49,7 @@
                         @forelse($ovce as $i => $o)
                             <tr class="{{ $o->jeUStadu() ? '' : 'text-muted' }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
-                                <td><a href="{{ route('ovca.detalji', $o->cips) }}" class="fw-semibold text-success text-decoration-none">{{ $o->cips }}</a></td>
+                                <td><a href="{{ route('ovca.detalji', $o->cips) }}" class="veza-zelena">{{ $o->cips }}</a></td>
                                 <td class="font-monospace">{{ $o->rfid_formatiran }}</td>
                                 <td>{{ $o->interni_broj }}</td>
                                 <td>{{ $o->spolRel->naziv ?? '' }}</td>
@@ -61,10 +58,10 @@
                                 <td>{{ $o->vrstaRel->naziv ?? '' }}</td>
                                 <td>{{ $o->broj_majke }}</td>
                                 <td>{{ $o->broj_oca }}</td>
-                                <td>{{ $o->stalaRel->naziv ?? '' }}@if($o->torRel) / {{ $o->torRel->naziv }}@endif</td>
+                                <td>@if($o->jeUStadu())@include('pregled._smjestaj', ['o' => $o])@else{{ $o->smjestaj }}@endif</td>
                                 <td>
                                     @if($o->jeUStadu()) {{ $o->statusRel->naziv ?? '' }}
-                                    @else <span class="badge badge-uginula">{{ $o->razlog_izlaska_naziv }}</span> @endif
+                                    @else <span class="oznaka oznaka-crvena">{{ $o->razlog_izlaska_naziv }}</span> @endif
                                 </td>
                             </tr>
                         @empty

@@ -110,13 +110,16 @@ class IzvjestajController extends Controller
     public function janjenja(Request $request)
     {
         [$od, $do] = $this->period($request);
+        [$stala, $stale] = $this->stala($request);
 
         $janjenja = Janjenje::with('majka.stalaRel')
+            ->when($stala, fn ($q) => $q->whereHas('majka', fn ($m) => $m->where('stala', $stala)))
             ->whereBetween('datum', [$od->toDateString(), $do->toDateString()])
             ->orderByDesc('datum')
             ->get();
 
-        $janjad = Ovca::whereBetween('datum_rodjenja', [$od->toDateString(), $do->toDateString()])->get();
+        $janjad = Ovca::whereBetween('datum_rodjenja', [$od->toDateString(), $do->toDateString()])
+            ->when($stala, fn ($q) => $q->where('stala', $stala))->get();
 
         $uginulaJanjad = $janjad->filter(fn ($o) => !$o->jeUStadu() && ($o->razlog_izlaska ?? 'uginuce') === 'uginuce');
         $uginulaDo30   = $uginulaJanjad->filter(fn ($o) => $o->datum_izlaska && $o->datum_rodjenja
@@ -163,7 +166,7 @@ class IzvjestajController extends Controller
                 ]));
         }
 
-        return view('izvjestaji.janjenja', compact('od', 'do', 'janjenja', 'sazetak', 'mjeseci', 'uginulaJanjad'));
+        return view('izvjestaji.janjenja', compact('od', 'do', 'stala', 'stale', 'janjenja', 'sazetak', 'mjeseci', 'uginulaJanjad'));
     }
 
     // ── 3. Očekivana janjenja ──────────────────────────────────────────────
@@ -171,7 +174,9 @@ class IzvjestajController extends Controller
     {
         $dana  = (int) $request->query('dana', 60);
         $dana  = max(7, min($dana, 200));
-        $lista = $this->ocekivanaJanjenja($dana);
+        [$stala, $stale] = $this->stala($request);
+        $lista = $this->ocekivanaJanjenja($dana)
+            ->when($stala, fn ($c) => $c->filter(fn ($r) => $r->ovca->stala === $stala)->values());
 
         if ($request->query('format') === 'csv') {
             return CsvIzvoz::odgovor('ocekivana_janjenja',
@@ -189,6 +194,8 @@ class IzvjestajController extends Controller
 
         return view('izvjestaji.ocekivana', [
             'dana'        => $dana,
+            'stala'       => $stala,
+            'stale'       => $stale,
             'lista'       => $lista,
             'poSedmicama' => $poSedmicama,
             'gestacija'   => (int) config('farma.gestacija_dana', 150),
@@ -198,11 +205,14 @@ class IzvjestajController extends Controller
     // ── 4. Tretmani i karenca ──────────────────────────────────────────────
     public function tretmani(Request $request)
     {
-        [$od, $do] = $this->period($request, today()->subDays(90));
+        [$od, $do] = $this->period($request, today()->subDays(89));
+        [$stala, $stale] = $this->stala($request);
 
-        $karence = LijekPrimjena::karenceDanas();
+        $karence = LijekPrimjena::karenceDanas()
+            ->when($stala, fn ($c) => $c->filter(fn ($k) => $k->ovca->stala === $stala)->values());
 
         $upit = LijekPrimjena::with(['lijek', 'ovca.stalaRel'])
+            ->when($stala, fn ($q) => $q->whereHas('ovca', fn ($m) => $m->where('stala', $stala)))
             ->whereBetween('datum', [$od->toDateString(), $do->toDateString()]);
         if ($request->filled('lijek')) {
             $upit->where('id_lijek', $request->lijek);
@@ -235,6 +245,8 @@ class IzvjestajController extends Controller
         return view('izvjestaji.tretmani', [
             'od'       => $od,
             'do'       => $do,
+            'stala'    => $stala,
+            'stale'    => $stale,
             'karence'  => $karence,
             'tretmani' => $tretmani->take(500),
             'ukupnoTretmana' => $tretmani->count(),
@@ -248,14 +260,18 @@ class IzvjestajController extends Controller
     public function izlasci(Request $request)
     {
         [$od, $do] = $this->period($request);
+        [$stala, $stale] = $this->stala($request);
+        $razlog = $request->query('razlog');
+        $razlog = is_string($razlog) && isset(Ovca::RAZLOZI_IZLASKA[$razlog]) ? $razlog : null;
 
         $izlasci = Ovca::with(['stalaRel', 'spolRel'])
             ->where('uginuce', 1)
+            ->when($stala, fn ($q) => $q->where('stala', $stala))
             ->whereBetween('datum_izlaska', [$od->toDateString(), $do->toDateString()])
             ->orderByDesc('datum_izlaska')
             ->get();
 
-        $bezDatuma = Ovca::where('uginuce', 1)->whereNull('datum_izlaska')->count();
+        $bezDatuma = Ovca::where('uginuce', 1)->when($stala, fn ($q) => $q->where('stala', $stala))->whereNull('datum_izlaska')->count();
 
         $poRazlogu = collect(Ovca::RAZLOZI_IZLASKA)
             ->map(fn ($naziv, $kljuc) => $izlasci->filter(fn ($o) => ($o->razlog_izlaska ?? 'uginuce') === $kljuc)->count());
@@ -271,6 +287,11 @@ class IzvjestajController extends Controller
             ]);
         }
 
+        // Tabela po mjesecima pokazuje sve razloge, a lista i Excel samo izabrani
+        if ($razlog) {
+            $izlasci = $izlasci->filter(fn ($o) => ($o->razlog_izlaska ?? 'uginuce') === $razlog)->values();
+        }
+
         if ($request->query('format') === 'csv') {
             return CsvIzvoz::odgovor('izlasci_iz_stada', ['Datum izlaska', 'Razlog', 'CIPS', 'RFID', 'Interni broj', 'Spol', 'Datum rođenja', 'Štala', 'Napomena'],
                 $izlasci->map(fn ($o) => [
@@ -279,7 +300,7 @@ class IzvjestajController extends Controller
                 ]));
         }
 
-        return view('izvjestaji.izlasci', compact('od', 'do', 'izlasci', 'bezDatuma', 'poRazlogu', 'mjeseci'));
+        return view('izvjestaji.izlasci', compact('od', 'do', 'stala', 'stale', 'razlog', 'izlasci', 'bezDatuma', 'poRazlogu', 'mjeseci'));
     }
 
     // ── 6. Registar ovaca (za veterinara / ministarstvo) ───────────────────
@@ -322,14 +343,17 @@ class IzvjestajController extends Controller
     // ── 7. Prirast (mjerenja težine) ───────────────────────────────────────
     public function prirast(Request $request)
     {
-        [$od, $do] = $this->period($request, today()->subDays(180));
+        [$od, $do] = $this->period($request, today()->subDays(179));
+        [$stala, $stale] = $this->stala($request);
 
         $mjerenja = MjerenjeTeZine::whereBetween('datum', [$od->toDateString(), $do->toDateString()])
             ->orderBy('datum')
             ->get()
             ->groupBy('id_ovca');
 
-        $ovce = Ovca::with(['stalaRel', 'spolRel'])->whereIn('cips', $mjerenja->keys())->get()->keyBy('cips');
+        $ovce = Ovca::with(['stalaRel', 'spolRel'])->whereIn('cips', $mjerenja->keys())
+            ->when($stala, fn ($q) => $q->where('stala', $stala))->get()->keyBy('cips');
+        $mjerenja = $mjerenja->filter(fn ($m, $cips) => $ovce->has($cips));
 
         $redovi = $mjerenja
             ->filter(fn ($g) => $g->count() >= 2)
@@ -368,10 +392,18 @@ class IzvjestajController extends Controller
 
         $saJednimMjerenjem = $mjerenja->filter(fn ($g) => $g->count() === 1)->count();
 
-        return view('izvjestaji.prirast', compact('od', 'do', 'redovi', 'poStali', 'saJednimMjerenjem'));
+        return view('izvjestaji.prirast', compact('od', 'do', 'stala', 'stale', 'redovi', 'poStali', 'saJednimMjerenjem'));
     }
 
     // ── Pomoćne ────────────────────────────────────────────────────────────
+
+    /** Izabrana štala (?stala=) i lista štala za izbor. */
+    private function stala(Request $request): array
+    {
+        $s = is_string($request->query('stala')) ? (int) $request->query('stala') : 0;
+
+        return [$s > 0 ? $s : null, Stala::orderBy('id_stala')->get()];
+    }
 
     /** Period iz ?od=&do= (podrazumijevano: od početka godine do danas). */
     private function period(Request $request, ?Carbon $podrazumijevaniOd = null): array

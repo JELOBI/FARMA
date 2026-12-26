@@ -4,19 +4,19 @@
 @section('content')
 <div class="container mt-4 mb-5">
     @include('izvjestaji._zaglavlje', [
-        'naslov' => 'Stanje stada', 'ikona' => 'bi-grid-3x3-gap',
+        'naslov' => 'Stanje stada',
         'podnaslov' => 'Na dan ' . now()->format('d.m.Y') . ' — ukupno ' . $ukupno . ' ovaca u stadu',
     ])
 
     @php $koloneSpol = array_merge($spolovi->pluck('naziv')->all(), ['Bez spola']); @endphp
 
     {{-- A) Štala / tor × spol --}}
-    <div class="card card-farma mb-4">
-        <div class="card-header"><i class="bi bi-house me-2"></i>Po štali i toru</div>
-        <div class="card-body p-0">
+    <div class="panel mb-4">
+        <div class="panel-naslov"><h2>Po štali i toru</h2></div>
+        <div class="panel-tabela">
             <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0 align-middle">
-                    <thead class="table-light">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead>
                         <tr>
                             <th>Štala / Tor</th>
                             @foreach($koloneSpol as $k)<th class="text-end">{{ $k }}</th>@endforeach
@@ -31,7 +31,7 @@
                                 foreach ($torovi as $b) { foreach ($b as $k => $v) { $zbirStale[$k] += $v; } }
                                 foreach ($zbirStale as $k => $v) { $sveukupno[$k] += $v; }
                             @endphp
-                            <tr class="table-success fw-bold">
+                            <tr class="grupa">
                                 <td>{{ $stala }}</td>
                                 @foreach($koloneSpol as $k)<td class="text-end">{{ $zbirStale[$k] ?: '' }}</td>@endforeach
                                 <td class="text-end">{{ $zbirStale['Ukupno'] }}</td>
@@ -47,7 +47,7 @@
                             @endif
                         @endforeach
                     </tbody>
-                    <tfoot class="table-dark">
+                    <tfoot class="zbir">
                         <tr>
                             <th>Ukupno</th>
                             @foreach($koloneSpol as $k)<th class="text-end">{{ $sveukupno[$k] }}</th>@endforeach
@@ -62,11 +62,11 @@
     <div class="row g-4">
         {{-- C) Starosne kategorije --}}
         <div class="col-lg-6">
-            <div class="card card-farma h-100">
-                <div class="card-header"><i class="bi bi-hourglass-split me-2"></i>Starosne kategorije</div>
-                <div class="card-body p-0">
-                    <table class="table table-sm mb-0">
-                        <thead class="table-light">
+            <div class="panel h-100">
+                <div class="panel-naslov"><h2>Starosne kategorije</h2></div>
+                <div class="panel-tabela">
+                    <table class="table mb-0">
+                        <thead>
                             <tr>
                                 <th>Kategorija</th>
                                 @foreach($koloneSpol as $k)<th class="text-end">{{ $k }}</th>@endforeach
@@ -83,7 +83,7 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <div class="small text-muted p-2">
+                    <div class="small text-muted px-3 py-2">
                         Janjad: do {{ config('farma.kategorija_janje_do_mjeseci') }} mj. ·
                         Šilježad: do {{ config('farma.kategorija_sileze_do_mjeseci') }} mj. · Odrasle: starije
                     </div>
@@ -93,11 +93,11 @@
 
         {{-- D) Klasifikacija --}}
         <div class="col-lg-6">
-            <div class="card card-farma h-100">
-                <div class="card-header"><i class="bi bi-tags me-2"></i>Po klasifikaciji</div>
-                <div class="card-body p-0">
-                    <table class="table table-sm mb-0">
-                        <thead class="table-light">
+            <div class="panel h-100">
+                <div class="panel-naslov"><h2>Po klasifikaciji</h2></div>
+                <div class="panel-tabela">
+                    <table class="table mb-0">
+                        <thead>
                             <tr>
                                 <th>Klasifikacija</th>
                                 @foreach($koloneSpol as $k)<th class="text-end">{{ $k }}</th>@endforeach
@@ -120,12 +120,12 @@
 
         {{-- B) Štala × status --}}
         <div class="col-12">
-            <div class="card card-farma">
-                <div class="card-header"><i class="bi bi-flag me-2"></i>Po štali i statusu</div>
-                <div class="card-body p-0">
+            <div class="panel">
+                <div class="panel-naslov"><h2>Po štali i statusu</h2></div>
+                <div class="panel-tabela">
                     <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0">
-                            <thead class="table-light">
+                        <table class="table table-hover mb-0">
+                            <thead>
                                 <tr>
                                     <th>Štala</th>
                                     @foreach($naziviStatusa as $st)<th class="text-end">{{ $st }}</th>@endforeach

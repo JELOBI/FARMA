@@ -152,7 +152,7 @@
                     <div class="leglo d-flex justify-content-between gap-3">
                         <div>
                             <a href="{{ route('ovca.detalji', $o->cips) }}" class="fw-semibold text-decoration-none" style="color:#2d6a4f">{{ $o->jeJanje() ? 'Janje' : 'Ovca' }} {{ $o->interni_broj ?: $o->cips }}</a>
-                            <div class="small text-muted">{{ collect([$o->starostTekst(), $o->smjestaj ?? 'bez štale', $o->izlazakUnio?->name])->filter()->implode(' · ') }}</div>
+                            <div class="small text-muted">{{ collect([$o->starostTekst(), $o->smjestaj_prikaz, $o->izlazakUnio?->name])->filter()->implode(' · ') }}</div>
                         </div>
                         <div class="text-end">
                             <div>{{ $o->uzrok_uginuca_naziv ?? 'Uzrok nije upisan' }}</div>
@@ -182,7 +182,7 @@
                             <div><b>{{ $prvo->broj_majke ? 'Majka ' . $prvo->broj_majke : 'Majka nepoznata' }}</b> · {{ $n }} {{ $n === 1 ? 'janje' : 'janjadi' }}</div>
                             <div class="text-muted text-nowrap">{{ $kad ? $dan($kad) : '—' }}</div>
                         </div>
-                        <div class="small text-muted mb-2">{{ collect([$leglo->pluck('smjestaj')->filter()->unique()->implode(', ') ?: 'bez štale', $prvo->unio?->name, $prvo->datum_rodjenja ? null : 'bez datuma rođenja'])->filter()->implode(' · ') }}</div>
+                        <div class="small text-muted mb-2">{{ collect([$leglo->pluck('smjestaj_prikaz')->unique()->implode(', '), $prvo->unio?->name, $prvo->datum_rodjenja ? null : 'bez datuma rođenja'])->filter()->implode(' · ') }}</div>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach($leglo as $o)
                                 <a class="janje-cip" href="{{ route('ovca.detalji', $o->cips) }}">

@@ -4,39 +4,27 @@
 @section('content')
 <div class="container mt-4 mb-5">
     @include('izvjestaji._zaglavlje', [
-        'naslov' => 'Izlasci iz stada', 'ikona' => 'bi-box-arrow-right',
+        'naslov' => 'Izlasci iz stada',
         'podnaslov' => $od->format('d.m.Y') . ' – ' . $do->format('d.m.Y'),
     ])
 
-    <form method="GET" class="card card-farma mb-4 no-print">
-        <div class="card-body row g-2 align-items-end">
-            @include('izvjestaji._period')
-            <div class="col-auto"><button class="btn btn-sm btn-success"><i class="bi bi-funnel me-1"></i>Prikaži</button></div>
-        </div>
-    </form>
+    @include('izvjestaji._period')
 
-    <div class="row g-3 mb-4">
-        @foreach(\App\Models\Ovca::RAZLOZI_IZLASKA as $kljuc => $naziv)
-            <div class="col-6 col-md-3">
-                <div class="card card-farma border-start border-4 border-{{ $kljuc === 'uginuce' ? 'danger' : ($kljuc === 'prodaja' ? 'success' : 'secondary') }}">
-                    <div class="card-body py-2">
-                        <div class="fs-3 fw-bold">{{ $poRazlogu[$kljuc] }}</div>
-                        <div class="small text-muted">{{ $naziv }}</div>
-                    </div>
-                </div>
-            </div>
+    <div class="d-flex flex-wrap gap-2 mb-3 no-print" role="group" aria-label="Razlog">
+        @foreach(['' => 'Svi razlozi'] + \App\Models\Ovca::RAZLOZI_IZLASKA as $kljuc => $naziv)
+            <a class="brza {{ (string) $razlog === $kljuc ? 'izabrana' : '' }}" href="{{ request()->fullUrlWithQuery(['razlog' => $kljuc ?: null]) }}">{{ $naziv }} <b>{{ $kljuc ? $poRazlogu[$kljuc] : $poRazlogu->sum() }}</b></a>
         @endforeach
     </div>
     @if($bezDatuma)
         <p class="small text-muted">Napomena: {{ $bezDatuma }} ovaca je označeno kao uginulo prije uvođenja datuma izlaska, pa nisu uključene u period.</p>
     @endif
 
-    <div class="card card-farma mb-4">
-        <div class="card-header"><i class="bi bi-calendar3 me-2"></i>Po mjesecima</div>
-        <div class="card-body p-0">
+    <div class="panel mb-4">
+        <div class="panel-naslov"><h2>Po mjesecima</h2></div>
+        <div class="panel-tabela">
             <div class="table-responsive">
-                <table class="table table-sm mb-0">
-                    <thead class="table-light">
+                <table class="table mb-0">
+                    <thead>
                         <tr>
                             <th>Mjesec</th>
                             @foreach(\App\Models\Ovca::RAZLOZI_IZLASKA as $naziv)<th class="text-end">{{ $naziv }}</th>@endforeach
@@ -57,28 +45,28 @@
         </div>
     </div>
 
-    <div class="card card-farma">
-        <div class="card-header d-flex justify-content-between">
-            <span><i class="bi bi-list-ul me-2"></i>Sve ovce koje su izašle u periodu</span>
-            <span class="badge bg-light text-dark">{{ $izlasci->count() }}</span>
+    <div class="panel">
+        <div class="panel-naslov">
+            <h2>{{ $razlog ? \App\Models\Ovca::RAZLOZI_IZLASKA[$razlog] . ' u periodu' : 'Sve ovce koje su izašle u periodu' }}</h2>
+            <span class="oznaka">{{ $izlasci->count() }}</span>
         </div>
-        <div class="card-body p-0">
+        <div class="panel-tabela">
             <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="table-light"><tr><th>Datum</th><th>Razlog</th><th>Ovca</th><th>Spol</th><th>Rođena</th><th>Štala</th><th>Napomena</th></tr></thead>
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Datum</th><th>Razlog</th><th>Ovca</th><th>Spol</th><th>Rođena</th><th>Štala</th><th>Uzrok / napomena</th></tr></thead>
                     <tbody>
                         @forelse($izlasci as $o)
                             <tr>
                                 <td>{{ $o->datum_izlaska->format('d.m.Y') }}</td>
                                 <td>{{ $o->razlog_izlaska_naziv }}</td>
-                                <td><a href="{{ route('ovca.detalji', $o->cips) }}" class="fw-semibold text-success text-decoration-none">{{ $o->cips }}</a></td>
+                                <td><a href="{{ route('ovca.detalji', $o->cips) }}" class="veza-zelena">{{ $o->cips }}</a></td>
                                 <td>{{ $o->spolRel->naziv ?? '—' }}</td>
                                 <td>{{ $o->datum_rodjenja?->format('d.m.Y') ?? '—' }}</td>
                                 <td>{{ $o->stalaRel->naziv ?? '—' }}</td>
-                                <td class="small text-muted">{{ $o->napomena_izlaska }}</td>
+                                <td class="small text-muted">{{ collect([$o->uzrok_uginuca_naziv, $o->tezina_uginuca_tekst, $o->napomena_izlaska])->filter()->implode(' · ') }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="text-center text-muted py-4">Nema izlazaka u odabranom periodu.</td></tr>
+                            <tr><td colspan="7" class="text-center text-muted py-4">Nema izlazaka za ovaj izbor.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

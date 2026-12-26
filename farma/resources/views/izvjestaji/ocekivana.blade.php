@@ -4,14 +4,18 @@
 @section('content')
 <div class="container mt-4 mb-5">
     @include('izvjestaji._zaglavlje', [
-        'naslov' => 'Očekivana janjenja', 'ikona' => 'bi-calendar-heart',
+        'naslov' => 'Očekivana janjenja',
         'podnaslov' => 'Narednih ' . $dana . ' dana · datum parenja + ' . $gestacija . ' dana',
     ])
 
-    <form method="GET" class="d-flex gap-2 flex-wrap mb-3 no-print">
-        @foreach([14, 30, 60, 90, 150] as $d)
-            <button name="dana" value="{{ $d }}" class="btn btn-sm {{ $dana === $d ? 'btn-success' : 'btn-outline-success' }}">{{ $d }} dana</button>
-        @endforeach
+    <form method="GET" class="d-flex gap-2 flex-wrap align-items-center mb-4 no-print">
+        <div class="btn-group" role="group" aria-label="Period">
+            @foreach([14, 30, 60, 90, 150] as $d)
+                <a href="{{ request()->fullUrlWithQuery(['dana' => $d]) }}" class="btn {{ $dana === $d ? 'btn-success' : 'btn-outline-success' }}">{{ $d }} dana</a>
+            @endforeach
+        </div>
+        <input type="hidden" name="dana" value="{{ $dana }}">
+        @include('izvjestaji._stala')
     </form>
 
     @php
@@ -20,9 +24,9 @@
     @endphp
 
     @if($poSedmicama->isNotEmpty())
-        <div class="card card-farma mb-4">
-            <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Po sedmicama</div>
-            <div class="card-body">
+        <div class="panel mb-4">
+            <div class="panel-naslov"><h2>Po sedmicama</h2></div>
+            <div class="panel-tijelo">
                 @php $max = max($poSedmicama->max(), 1); @endphp
                 @foreach($poSedmicama as $sedmica => $broj)
                     @php $pocetak = \Carbon\Carbon::parse($sedmica); @endphp
@@ -45,11 +49,12 @@
         </div>
     @endif
 
-    <div class="card card-farma">
-        <div class="card-body p-0">
+    <div class="panel">
+        <div class="panel-naslov"><h2>Lista</h2></div>
+        <div class="panel-tabela">
             <div class="table-responsive">
                 <table class="table table-hover mb-0 align-middle">
-                    <thead class="table-light">
+                    <thead>
                         <tr>
                             <th>Ovca</th><th>Štala / Tor</th><th>Parenje</th><th>Gravidnost</th>
                             <th>Očekivano</th><th class="text-end">Dana</th>
@@ -57,26 +62,26 @@
                     </thead>
                     <tbody>
                         @forelse($lista as $r)
-                            <tr class="{{ $r->dana_do < 0 ? 'table-warning' : ($r->dana_do <= 7 ? 'table-success' : '') }}">
+                            <tr>
                                 <td>
-                                    <a href="{{ route('ovca.detalji', $r->ovca->cips) }}" class="fw-semibold text-success text-decoration-none">{{ $r->ovca->cips }}</a>
+                                    <a href="{{ route('ovca.detalji', $r->ovca->cips) }}" class="veza-zelena">{{ $r->ovca->cips }}</a>
                                     @if($r->ovca->interni_broj)<small class="text-muted">({{ $r->ovca->interni_broj }})</small>@endif
                                 </td>
                                 <td>{{ $r->ovca->stalaRel->naziv ?? '—' }}@if($r->ovca->torRel) / {{ $r->ovca->torRel->naziv }}@endif</td>
                                 <td>{{ $r->parenje->datum_parenja->format('d.m.Y') }}</td>
                                 <td>
                                     @if($r->parenje->datum_potvrde)
-                                        <span class="badge bg-success">Potvrđena {{ $r->parenje->datum_potvrde->format('d.m.') }}</span>
+                                        <span class="oznaka oznaka-zelena">Potvrđena {{ $r->parenje->datum_potvrde->format('d.m.') }}</span>
                                     @else
-                                        <span class="badge bg-secondary">Nepotvrđena</span>
+                                        <span class="oznaka">Nepotvrđena</span>
                                     @endif
                                 </td>
                                 <td class="fw-semibold">{{ $r->ocekivano->format('d.m.Y') }}</td>
                                 <td class="text-end fw-bold">
                                     @if($r->dana_do < 0)
-                                        <span class="text-warning-emphasis">kasni {{ abs($r->dana_do) }}</span>
-                                    @elseif($r->dana_do === 0)
-                                        danas
+                                        <span class="oznaka oznaka-zuta">kasni {{ abs($r->dana_do) }}</span>
+                                    @elseif($r->dana_do <= 7)
+                                        <span class="oznaka oznaka-zelena">{{ $r->dana_do === 0 ? 'danas' : $r->dana_do }}</span>
                                     @else
                                         {{ $r->dana_do }}
                                     @endif

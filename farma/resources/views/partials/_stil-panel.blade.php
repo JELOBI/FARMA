@@ -49,9 +49,21 @@
     .brza b { color: #5b6660; }
     .brza.izabrana, .brza.izabrana b { background: #2d6a4f; border-color: #2d6a4f; color: #fff; }
 
+    /* Izvještaji */
+    .brojke { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    a.panel-link { color: #1b1f1d; text-decoration: none; }
+    a.panel-link:hover { border-color: #2d6a4f; background: #f8faf9; }
+    .panel .grupa > * { background: #f1f5f3; font-weight: 700; }
+    .panel .zbir > tr > * { background: #e3ece7; color: #1b1f1d; font-weight: 700; border-top: 2px solid #2d6a4f; }
+    @media print {
+        .panel { overflow: visible; border-color: #ccc; }
+        .panel .table-responsive { overflow: visible; max-height: none !important; }
+        .panel tr { break-inside: avoid; }
+    }
+
     /* Lista životinja: tabela na računaru, kartice na telefonu */
     .lista-ovaca thead th { background: #f8faf9; }
-    @media (max-width: 767.98px) {
+    @media screen and (max-width: 767.98px) {
         .lista-ovaca, .lista-ovaca tbody { display: block; }
         .lista-ovaca thead { display: none; }
         .lista-ovaca tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 16px; border-bottom: 1px solid #e6ebe8; }

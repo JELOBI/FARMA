@@ -26,9 +26,14 @@ final class StadoPrikaz
         'nema-na-popisu'  => 'Nije u štali (popis)',
     ];
 
-    public static function brojevi(?int $stala): array
+    /** Broj životinja po prikazu; $uz može dodati još filtera na svaki upit. */
+    public static function brojevi(?int $stala, ?callable $uz = null): array
     {
-        return collect(self::PRIKAZI)->map(fn ($naziv, $prikaz) => self::upit($prikaz, $stala)->count())->all();
+        return collect(self::PRIKAZI)->map(function ($naziv, $prikaz) use ($stala, $uz) {
+            $upit = self::upit($prikaz, $stala);
+
+            return ($uz ? $uz($upit) : $upit)->count();
+        })->all();
     }
 
     public static function upit(string $prikaz, ?int $stala)

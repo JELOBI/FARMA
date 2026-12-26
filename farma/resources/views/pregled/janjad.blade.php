@@ -12,7 +12,7 @@
             <h1 class="h2 fw-bold mb-0">Janjad</h1>
             <div class="text-muted">
                 {{ $p->natpis }}{{ $stala ? ' · ' . ($stale->firstWhere('id_stala', $stala)->naziv ?? '') : '' }}
-                · {{ $janjad->count() }} živo rođeno{{ $spol ? '' : ' · ' . $mrtvo . ' mrtvo rođeno' }}
+                · {{ $janjad->count() }} živo rođeno{{ $suzeno ? '' : ' · ' . $mrtvo . ' mrtvo rođeno' }}
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2 no-print">
@@ -23,11 +23,18 @@
 
     <div class="mb-3">@include('pregled._filter')</div>
 
-    <div class="d-flex flex-wrap gap-2 mb-3 no-print" role="group" aria-label="Spol">
+    <div class="d-flex flex-wrap gap-2 mb-2 no-print" role="group" aria-label="Spol">
         @foreach(['' => 'Sva', 'M' => 'Muška', 'Z' => 'Ženska', 'bez' => 'Bez upisanog spola'] as $kljuc => $natpis)
             @if($poSpolu[$kljuc] || $kljuc !== 'bez' || $spol === 'bez')
                 <a class="brza {{ (string) $spol === $kljuc ? 'izabrana' : '' }}" href="{{ request()->fullUrlWithQuery(['spol' => $kljuc ?: null]) }}">{{ $natpis }} <b>{{ $poSpolu[$kljuc] }}</b></a>
             @endif
+        @endforeach
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3 no-print" role="group" aria-label="Stanje">
+        <span class="small text-muted">Stanje:</span>
+        @foreach(['zive' => 'U stadu', 'izasle' => 'Izašle iz stada', 'ceka-broj' => 'Čeka pravi broj'] as $kljuc => $natpis)
+            <a class="brza {{ $stanje === $kljuc ? 'izabrana' : '' }}" href="{{ request()->fullUrlWithQuery(['stanje' => $stanje === $kljuc ? null : $kljuc]) }}">{{ $natpis }} <b>{{ $poStanju[$kljuc] }}</b>@if($stanje === $kljuc)<i class="bi bi-x-lg" aria-hidden="true"></i><span class="visually-hidden">Ukloni filter</span>@endif</a>
         @endforeach
     </div>
 

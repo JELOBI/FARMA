@@ -18,6 +18,6 @@
     <td class="text-nowrap" data-naziv="Težina">{{ $o->tezina_rodjenja_tekst ?? '—' }}</td>
     <td data-naziv="Majka">{{ $o->broj_majke ?: 'nepoznata' }}</td>
     <td data-naziv="Otac">{{ $o->broj_oca ?: '—' }}</td>
-    <td class="text-nowrap">@if($o->smjestaj){{ $o->smjestaj }}@else<span class="oznaka oznaka-zuta">bez štale</span>@endif</td>
+    <td class="text-nowrap">@include('pregled._smjestaj', ['o' => $o])</td>
     <td data-naziv="Unio">{{ $o->unio->name ?? '—' }}</td>
 </tr>

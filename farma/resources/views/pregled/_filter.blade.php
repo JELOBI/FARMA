@@ -1,6 +1,6 @@
-{{-- Izbor perioda (24 sata / 7 dana / 30 dana / od–do) i štale. Očekuje $p, $stala, $stale. --}}
+{{-- Izbor perioda (24 sata / 7 dana / 30 dana / od–do) i štale. Očekuje $p, $stala, $stale; ako je zadano $torovi, i pretraga i tor. --}}
 @php
-    $filteri = array_filter(request()->only(['vrsta', 'spol', 'uzrok']), 'is_string');
+    $filteri = array_filter(request()->only(['vrsta', 'spol', 'uzrok', 'stanje', 'q', 'tor']), 'is_string');
     $osnova  = array_filter(['stala' => $stala] + $filteri);
 @endphp
 <div class="d-flex flex-wrap align-items-center gap-2 no-print">
@@ -14,20 +14,36 @@
                 data-bs-toggle="collapse" data-bs-target="#periodOdDo" aria-expanded="{{ $p->kljuc === 'od-do' ? 'true' : 'false' }}">Od – do…</button>
     </div>
 
-    <form method="GET" action="{{ url()->current() }}" class="d-flex gap-2 align-items-center">
+    <form method="GET" action="{{ url()->current() }}" class="d-flex flex-wrap gap-2 align-items-center">
         @if(request('period'))<input type="hidden" name="period" value="{{ request('period') }}">@endif
         @if($p->kljuc === 'od-do')
             <input type="hidden" name="od" value="{{ $p->od->toDateString() }}">
             <input type="hidden" name="do" value="{{ $p->do->toDateString() }}">
         @endif
-        @foreach($filteri as $ime => $vrijednost)<input type="hidden" name="{{ $ime }}" value="{{ $vrijednost }}">@endforeach
+        @foreach(\Illuminate\Support\Arr::except($filteri, isset($torovi) ? ['q', 'tor'] : []) as $ime => $vrijednost)<input type="hidden" name="{{ $ime }}" value="{{ $vrijednost }}">@endforeach
         <label for="filterStala" class="visually-hidden">Štala</label>
-        <select name="stala" id="filterStala" class="form-select" onchange="this.form.submit()">
+        <select name="stala" id="filterStala" class="form-select" style="width: auto;" onchange="if (this.form.tor) this.form.tor.value = ''; this.form.submit()">
             <option value="">Sve štale</option>
             @foreach($stale as $s)
                 <option value="{{ $s->id_stala }}" @selected($stala === $s->id_stala)>{{ $s->naziv }}</option>
             @endforeach
         </select>
+        @isset($torovi)
+            <label for="filterTorLista" class="visually-hidden">Tor</label>
+            <select name="tor" id="filterTorLista" class="form-select" style="width: auto;" onchange="this.form.submit()">
+                <option value="">Svi torovi</option>
+                @foreach($torovi as $t)
+                    @if(!$stala || $t->id_stala === $stala)
+                        <option value="{{ $t->id_tor }}" @selected(($filteri['tor'] ?? '') === (string) $t->id_tor)>{{ $stala ? '' : ($t->stala->naziv ?? '') . ' · ' }}{{ $t->naziv }}</option>
+                    @endif
+                @endforeach
+            </select>
+            <div class="input-group" style="width: 270px;">
+                <input type="search" name="q" class="form-control" placeholder="Markica, broj ili majka…" aria-label="Markica, broj ili majka" value="{{ $filteri['q'] ?? '' }}">
+                <button class="btn btn-success" aria-label="Traži"><i class="bi bi-search"></i></button>
+            </div>
+            @if($filteri)<a href="{{ url()->current() . '?' . http_build_query(request()->only(['period', 'od', 'do'])) }}" class="btn btn-link text-secondary">Očisti</a>@endif
+        @endisset
     </form>
 </div>
 

@@ -66,7 +66,8 @@ Nakon prijave otvara se **Pregled**. Dugmad **24 sata · 7 dana · 30 dana · Od
 - **Po štalama**: živih, rođeno i uginulo. Životinje bez štale su u posebnom redu.
 - **Zadnja janjad** je grupisana po leglu.
 - Dugmad **Novo janje**, **Uginuće** i **Skeniraj** su na vrhu.
-- **Janjad** i **Uginuća** u meniju su pune liste s dugmetom **Excel**. Dugmad iznad liste (spol, janjad/odrasle, uzrok)
+- **Janjad** i **Uginuća** u meniju su pune liste s dugmetom **Excel**. Imaju pretragu
+  (markica, broj ili majka) i izbor tora. Dugmad iznad liste (spol, stanje, janjad/odrasle, uzrok)
   pokazuju broj i filtriraju jednim klikom. Excel sadrži ono što je trenutno filtrirano.
 
 **Ovce** (administrator): dugmad iznad liste (Janjad, Čeka pravi broj, Bez štale…) pokazuju broj i filtriraju jednim klikom.
@@ -74,6 +75,10 @@ Pretraga traži po broju i po markici, a ostali filteri su pod **Filteri**.
 
 **Karton ovce**: lijevo su lijekovi, janjenja, parenja, težina i potomci, desno smještaj, roditelji i osnovni podaci.
 „Nije uneseno" pokazuje šta još treba dopuniti. PDF, RFID i izlazak iz stada su gore desno.
+
+**Izvještaji**: gore izaberite period (30, 90 ili 180 dana, ova ili prošla godina, Od–do) i štalu.
+Kod **Izlazaka** možete izabrati i razlog (uginuće, prodaja, klanje), a kod **Tretmana** lijek.
+**Excel** i **Štampaj / PDF** daju ono što je trenutno izabrano.
 
 „24 sata" znači jučer i danas, jer se kod rođenja i uginuća upisuje datum, a ne sat.
 

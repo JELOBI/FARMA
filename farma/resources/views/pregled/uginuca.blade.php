@@ -64,7 +64,7 @@
                         </td>
                         <td class="text-nowrap" data-naziv="Težina">{{ $o->tezina_uginuca_tekst ?? '—' }}</td>
                         <td data-naziv="Majka">{{ $o->broj_majke ?: 'nepoznata' }}</td>
-                        <td class="text-nowrap">@if($o->smjestaj){{ $o->smjestaj }}@else<span class="oznaka oznaka-zuta">bez štale</span>@endif</td>
+                        <td class="text-nowrap">@include('pregled._smjestaj', ['o' => $o])</td>
                         <td data-naziv="Unio">{{ $o->izlazakUnio->name ?? '—' }}</td>
                     </tr>
                 @empty

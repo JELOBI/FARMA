@@ -5,10 +5,8 @@
 @include('partials._stil-panel')
 
 @php
-    $dodatni   = collect(['spol', 'tor', 'klasifikacija', 'vrsta', 'status', 'uginuce'])->filter(fn ($p) => request()->filled($p))->count();
-    $uStali    = array_filter(['stala' => request('stala')]);
+    $dodatni   = collect(['spol', 'tor', 'klasifikacija', 'vrsta', 'status'])->filter(fn ($p) => isset($filteri[$p]))->count();
     $svi       = $brojevi['sve'] + $izasle;
-    $samoIzasle= !$prikaz && request('uginuce') === '1';
     $broj      = fn ($n) => number_format($n, 0, ',', '.');
 @endphp
 
@@ -29,6 +27,7 @@
     {{-- Pretraga i filteri --}}
     <form method="GET" action="{{ route('admin.ovce') }}" class="mb-3 no-print">
         @if($prikaz)<input type="hidden" name="prikaz" value="{{ $prikaz }}">@endif
+        @if($samoIzasle)<input type="hidden" name="uginuce" value="1">@endif
         <div class="d-flex flex-wrap gap-2">
             <div class="input-group" style="flex: 1 1 260px; max-width: 460px;">
                 <input type="search" name="cips" class="form-control" placeholder="Broj ili markica…" aria-label="Broj ili markica" value="{{ request('cips') }}">
@@ -43,7 +42,7 @@
             <button type="button" class="btn btn-outline-success" data-bs-toggle="collapse" data-bs-target="#visefiltera" aria-expanded="{{ $dodatni ? 'true' : 'false' }}">
                 <i class="bi bi-sliders me-1"></i>Filteri{{ $dodatni ? ' (' . $dodatni . ')' : '' }}
             </button>
-            @if($dodatni || $prikaz || request()->filled('cips') || request()->filled('stala'))
+            @if($filteri || $prikaz || $samoIzasle)
                 <a href="{{ route('admin.ovce') }}" class="btn btn-link text-secondary">Očisti</a>
             @endif
         </div>
@@ -95,16 +94,6 @@
                         @endforeach
                     </select>
                 </div>
-                @unless($prikaz)
-                    <div class="col-6 col-md-3 col-xl">
-                        <label class="form-label small mb-1" for="f-uginuce">Stanje</label>
-                        <select name="uginuce" id="f-uginuce" class="form-select">
-                            <option value="">Sve</option>
-                            <option value="0" @selected(request('uginuce') === '0')>U stadu</option>
-                            <option value="1" @selected(request('uginuce') === '1')>Izašle iz stada</option>
-                        </select>
-                    </div>
-                @endunless
                 <div class="col-auto"><button type="submit" class="btn btn-success">Prikaži</button></div>
             </div>
         </div>
@@ -112,13 +101,13 @@
 
     {{-- Brzi prikazi --}}
     <div class="d-flex flex-wrap gap-2 mb-3 no-print" role="group" aria-label="Prikaz">
-        <a class="brza {{ !$prikaz && !$samoIzasle ? 'izabrana' : '' }}" href="{{ route('admin.ovce', $uStali) }}">Svi zapisi <b>{{ $broj($svi) }}</b></a>
+        <a class="brza {{ !$prikaz && !$samoIzasle ? 'izabrana' : '' }}" href="{{ route('admin.ovce', $filteri) }}">Svi zapisi <b>{{ $broj($svi) }}</b></a>
         @foreach(\App\Support\StadoPrikaz::PRIKAZI as $kljuc => $natpis)
             @if($brojevi[$kljuc] || $kljuc === $prikaz)
-                <a class="brza {{ $kljuc === $prikaz ? 'izabrana' : '' }}" href="{{ route('admin.ovce', ['prikaz' => $kljuc] + $uStali) }}">{{ $kljuc === 'sve' ? 'U stadu' : $natpis }} <b>{{ $broj($brojevi[$kljuc]) }}</b></a>
+                <a class="brza {{ $kljuc === $prikaz ? 'izabrana' : '' }}" href="{{ route('admin.ovce', ['prikaz' => $kljuc] + $filteri) }}">{{ $kljuc === 'sve' ? 'U stadu' : $natpis }} <b>{{ $broj($brojevi[$kljuc]) }}</b></a>
             @endif
         @endforeach
-        <a class="brza {{ $samoIzasle ? 'izabrana' : '' }}" href="{{ route('admin.ovce', ['uginuce' => 1] + $uStali) }}">Izašle iz stada <b>{{ $broj($izasle) }}</b></a>
+        <a class="brza {{ $samoIzasle ? 'izabrana' : '' }}" href="{{ route('admin.ovce', ['uginuce' => 1] + $filteri) }}">Izašle iz stada <b>{{ $broj($izasle) }}</b></a>
     </div>
 
     {{-- Tabela ovaca --}}
