@@ -33,7 +33,7 @@ class IzvjestajController extends Controller
             'bez_rfid'       => Ovca::uStadu()->whereNull('RFID')->count(),
             'ocekivana_30'   => $this->ocekivanaJanjenja(30)->where('dana_do', '>=', 0)->count(),
             'kasne'          => $this->ocekivanaJanjenja(30)->where('dana_do', '<', 0)->count(),
-            'u_karenci'      => $this->karenceDanas()->pluck('ovca.cips')->unique()->count(),
+            'u_karenci'      => LijekPrimjena::karenceDanas()->pluck('ovca.cips')->unique()->count(),
             'janjenja_god'   => Janjenje::whereYear('datum', $danas->year)->count(),
             'janjadi_god'    => (int) Janjenje::whereYear('datum', $danas->year)->sum('broj_janjadi'),
             'izlasci_god'    => Ovca::where('uginuce', 1)->whereYear('datum_izlaska', $danas->year)->count(),
@@ -200,7 +200,7 @@ class IzvjestajController extends Controller
     {
         [$od, $do] = $this->period($request, today()->subDays(90));
 
-        $karence = $this->karenceDanas();
+        $karence = LijekPrimjena::karenceDanas();
 
         $upit = LijekPrimjena::with(['lijek', 'ovca.stalaRel'])
             ->whereBetween('datum', [$od->toDateString(), $do->toDateString()]);
@@ -424,34 +424,6 @@ class IzvjestajController extends Controller
                 'dana_do'   => (int) $danas->diffInDays($ocekivano, false),
             ];
         })->sortBy('ocekivano')->values();
-    }
-
-    /** Sve karence (meso/mlijeko) koje danas traju, za ovce u stadu. */
-    private function karenceDanas(): Collection
-    {
-        $danas = today();
-        $maxKarenca = (int) max(
-            Lijek::max('karenca_meso_dana') ?? 0,
-            Lijek::max('karenca_mlijeko_dana') ?? 0
-        );
-
-        if ($maxKarenca <= 0) {
-            return collect();
-        }
-
-        return LijekPrimjena::with(['lijek', 'ovca.stalaRel'])
-            ->where('datum', '>=', $danas->copy()->subDays($maxKarenca)->toDateString())
-            ->whereHas('ovca', fn ($q) => $q->uStadu())
-            ->whereHas('lijek', fn ($q) => $q->where(fn ($w) => $w
-                ->where('karenca_meso_dana', '>', 0)->orWhere('karenca_mlijeko_dana', '>', 0)))
-            ->get()
-            ->flatMap(fn (LijekPrimjena $p) => $p->karence()->map(function ($k) use ($p) {
-                $k->ovca = $p->ovca;
-                return $k;
-            }))
-            ->filter(fn ($k) => $k->karenca_do->gte($danas))
-            ->sortBy('karenca_do')
-            ->values();
     }
 
     private function poSpolu(Collection $ovce, Collection $spolovi): array

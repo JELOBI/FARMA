@@ -26,6 +26,12 @@
         </div>
     </div>
 
+    @if($spol)
+        <div class="mb-3 no-print">
+            <a href="{{ request()->fullUrlWithQuery(['spol' => null]) }}" class="btn btn-sm btn-dark">{{ $spol === 'M' ? 'Samo muška' : 'Samo ženska' }} <i class="bi bi-x-lg ms-1" aria-hidden="true"></i><span class="visually-hidden">Ukloni filter</span></a>
+        </div>
+    @endif
+
     <div class="card card-farma">
         <div class="card-body p-0">
             <div class="table-responsive">

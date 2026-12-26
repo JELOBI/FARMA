@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Janjenje;
+use App\Models\LijekPrimjena;
 use App\Models\Ovca;
 use App\Models\Stala;
 use App\Models\StalaUnos;
@@ -26,6 +27,23 @@ class PregledController extends Controller
         '30d' => '30 dana',
     ];
 
+    private ?Collection $karence = null;
+
+    /** Prikazi liste stada (?prikaz=…). */
+    public const STADO = [
+        'sve'             => 'Sve',
+        'ovce'            => 'Ovce',
+        'ovnovi'          => 'Ovnovi',
+        'janjad'          => 'Janjad',
+        'bez-spola'       => 'Bez upisanog spola',
+        'ceka-broj'       => 'Čeka pravi broj',
+        'bez-stale'       => 'Bez štale',
+        'karenca'         => 'U karenci',
+        'karenca-meso'    => 'Karenca: meso',
+        'karenca-mlijeko' => 'Karenca: mlijeko',
+        'nema-na-popisu'  => 'Nije u štali (popis)',
+    ];
+
     /** "/" — radnik ide na ekran štale, farmer i admin na pregled. */
     public function pocetna(Request $request)
     {
@@ -36,37 +54,49 @@ class PregledController extends Controller
     {
         $p     = $this->period($request);
         $stala = $this->stala($request);
-
-        $janjad   = $this->janjadUPeriodu($p, $stala);
-        $uginuca  = $this->uginucaUPeriodu($p, $stala);
-        [$uginulaJanjad, $uginuleOdrasle] = $uginuca->partition(fn (Ovca $o) => $o->jeJanje());
-
-        $kpi = [
-            'rodjeno_zivo'    => $janjad->count(),
-            'mrtvo_rodjeno'   => $this->mrtvoRodjeno($p, $stala),
-            'uginulo_janjadi' => $uginulaJanjad->count(),
-            'uginulo_odraslih'=> $uginuleOdrasle->count(),
-            'stado'           => Ovca::uStadu()->when($stala, fn ($q) => $q->where('stala', $stala))->count(),
-            'ceka_broj'       => Ovca::uStadu()->saPrivremenimBrojem()->when($stala, fn ($q) => $q->where('stala', $stala))->count(),
-        ];
-
         $stale = Stala::orderBy('id_stala')->get();
-        $poStalama = $stale->map(fn (Stala $s) => (object) [
-            'naziv'   => $s->naziv,
-            'rodjeno' => $janjad->where('stala', $s->id_stala)->count(),
-            'uginulo' => $uginuca->where('stala', $s->id_stala)->count(),
-        ])->filter(fn ($r) => $r->rodjeno || $r->uginulo)->values();
+
+        $janjad  = $this->janjadUPeriodu($p, $stala);
+        $uginuca = $this->uginucaUPeriodu($p, $stala);
+        $prije   = $this->prethodniPeriod($p);
+        $legla   = $this->poLeglu($janjad, $p);
 
         return view('pregled.index', [
-            'p'          => $p,
-            'stala'      => $stala,
-            'stale'      => $stale,
-            'kpi'        => $kpi,
-            'janjad'     => $janjad->take(12),
-            'janjadUk'   => $janjad->count(),
-            'uginuca'    => $uginuca->take(10),
-            'uginucaUk'  => $uginuca->count(),
-            'poStalama'  => $poStalama,
+            'p'            => $p,
+            'stala'        => $stala,
+            'stale'        => $stale,
+            'veza'         => $request->only(['period', 'od', 'do', 'stala']),
+            'rodjeno'      => $janjad->count(),
+            'rodjenoPrije' => $this->janjadUPeriodu($prije, $stala)->count(),
+            'muskih'       => $janjad->where('spol', Sifarnik::spolId('M'))->count(),
+            'zenskih'      => $janjad->where('spol', Sifarnik::spolId('Z'))->count(),
+            'mrtvo'        => $this->mrtvoRodjeno($p, $stala),
+            'uginulo'      => $uginuca->count(),
+            'uginuloPrije' => $this->uginucaUPeriodu($prije, $stala)->count(),
+            'uginuloJanjadi' => $uginuca->filter(fn (Ovca $o) => $o->jeJanje())->count(),
+            'uzroci'       => $uginuca->countBy(fn (Ovca $o) => $this->uzrokKljuc($o))->sortDesc(),
+            'stado'        => $this->stadoBrojevi($stala),
+            'legla'        => $legla->take(6),
+            'leglaUk'      => $legla->count(),
+            'uginuca'      => $uginuca->take(6),
+            'poStalama'    => $this->poStalama($stale, $stala, $janjad, $uginuca),
+        ]);
+    }
+
+    /** Lista živih životinja iza brojeva na kartici "Stado" i "Zdravlje". */
+    public function stado(Request $request)
+    {
+        $stala  = $this->stala($request);
+        $prikaz = array_key_exists((string) $request->query('prikaz'), self::STADO) ? $request->query('prikaz') : 'sve';
+
+        return view('pregled.stado', [
+            'stala'   => $stala,
+            'stale'   => Stala::orderBy('id_stala')->get(),
+            'prikaz'  => $prikaz,
+            'brojevi' => $this->stadoBrojevi($stala),
+            'ovce'    => $this->stadoUpit($prikaz, $stala)
+                ->with(['spolRel', 'stalaRel', 'torRel'])
+                ->orderBy('cips')->paginate(50)->withQueryString(),
         ]);
     }
 
@@ -74,7 +104,9 @@ class PregledController extends Controller
     {
         $p      = $this->period($request);
         $stala  = $this->stala($request);
-        $janjad = $this->janjadUPeriodu($p, $stala);
+        $spol   = in_array($request->query('spol'), ['M', 'Z'], true) ? $request->query('spol') : null;
+        $janjad = $this->janjadUPeriodu($p, $stala)
+            ->when($spol, fn ($c) => $c->where('spol', Sifarnik::spolId($spol))->values());
 
         if ($request->query('format') === 'csv') {
             return CsvIzvoz::odgovor('janjad', ['Datum rođenja', 'Broj (CIPS)', 'Markica', 'Težina pri rođenju (kg)', 'Spol', 'Majka', 'Otac', 'Štala', 'Tor', 'Stanje', 'Unio', 'Uneseno'],
@@ -91,6 +123,7 @@ class PregledController extends Controller
             'stala'  => $stala,
             'stale'  => Stala::orderBy('id_stala')->get(),
             'janjad' => $janjad,
+            'spol'   => $spol,
             'mrtvo'  => $this->mrtvoRodjeno($p, $stala),
         ]);
     }
@@ -100,7 +133,10 @@ class PregledController extends Controller
         $p       = $this->period($request);
         $stala   = $this->stala($request);
         $vrsta   = in_array($request->query('vrsta'), ['janjad', 'odrasle'], true) ? $request->query('vrsta') : null;
+        $uzrok   = $request->query('uzrok');
+        $uzrok   = $uzrok === 'nije_upisano' || (is_string($uzrok) && isset(Ovca::UZROCI_UGINUCA[$uzrok])) ? $uzrok : null;
         $uginuca = $this->uginucaUPeriodu($p, $stala)
+            ->when($uzrok, fn ($c) => $c->filter(fn (Ovca $o) => $this->uzrokKljuc($o) === $uzrok))
             ->when($vrsta, fn ($c) => $c->filter(fn (Ovca $o) => $o->jeJanje() === ($vrsta === 'janjad')))
             ->values();
 
@@ -122,6 +158,7 @@ class PregledController extends Controller
             'stala'   => $stala,
             'stale'   => Stala::orderBy('id_stala')->get(),
             'vrsta'   => $vrsta,
+            'uzrok'   => $uzrok,
             'uginuca' => $uginuca,
             'uzroci'  => $uzroci,
         ]);
@@ -178,6 +215,107 @@ class PregledController extends Controller
             ->sum('broj_mrtvih');
 
         return (int) $izJanjenja + (int) $bezMajke;
+    }
+
+    private function uzrokKljuc(Ovca $o): string
+    {
+        return isset(Ovca::UZROCI_UGINUCA[$o->uzrok_uginuca]) ? $o->uzrok_uginuca : 'nije_upisano';
+    }
+
+    /** Jednako dug period neposredno prije zadanog. */
+    private function prethodniPeriod(object $p): object
+    {
+        $dana = (int) round($p->od->diffInDays($p->do)) + 1;
+
+        return (object) ['od' => $p->od->copy()->subDays($dana), 'do' => $p->od->copy()->subDay()];
+    }
+
+    /**
+     * Janjad grupisana po leglu: ista majka i dan, a kad majka nije poznata,
+     * janjad iz istog unosa iz štale.
+     */
+    private function poLeglu(Collection $janjad, object $p): Collection
+    {
+        $unosi = [];
+        StalaUnos::aktivni()->where('tip', 'janje')
+            ->whereBetween('datum', [$p->od->toDateString(), $p->do->toDateString()])
+            ->get(['id', 'ovce'])
+            ->each(function (StalaUnos $u) use (&$unosi) {
+                foreach ($u->ovce ?? [] as $cips) {
+                    $unosi[$cips] = $u->id;
+                }
+            });
+
+        return $janjad->groupBy(function (Ovca $o) use ($unosi) {
+            $dan = ($o->datum_rodjenja ?? $o->created_at)?->toDateString();
+
+            return match (true) {
+                (bool) $o->broj_majke    => 'majka|' . $o->broj_majke . '|' . $dan,
+                isset($unosi[$o->cips])  => 'unos|' . $unosi[$o->cips],
+                default                  => 'janje|' . $o->cips,
+            };
+        })->values();
+    }
+
+    /** Živih, rođeno i uginulo po štali; životinje bez štale su poseban red da se zbir slaže. */
+    private function poStalama(Collection $stale, ?int $stala, Collection $janjad, Collection $uginuca): Collection
+    {
+        $zivih  = Ovca::uStadu()->selectRaw('stala, COUNT(*) AS broj')->groupBy('stala')->pluck('broj', 'stala');
+        $poznate = $stale->pluck('id_stala')->all();
+
+        $redovi = $stale->when($stala, fn ($c) => $c->where('id_stala', $stala))->map(fn (Stala $s) => (object) [
+            'id'      => $s->id_stala,
+            'naziv'   => $s->naziv,
+            'zivih'   => (int) ($zivih[$s->id_stala] ?? 0),
+            'rodjeno' => $janjad->where('stala', $s->id_stala)->count(),
+            'uginulo' => $uginuca->where('stala', $s->id_stala)->count(),
+        ]);
+
+        if (!$stala) {
+            $redovi->push((object) [
+                'id'      => null,
+                'naziv'   => 'Bez štale',
+                'zivih'   => $this->stadoUpit('bez-stale', null)->count(),
+                'rodjeno' => $janjad->whereNotIn('stala', $poznate)->count(),
+                'uginulo' => $uginuca->whereNotIn('stala', $poznate)->count(),
+            ]);
+        }
+
+        return $redovi->filter(fn ($r) => $r->zivih || $r->rodjeno || $r->uginulo)->values();
+    }
+
+    private function stadoBrojevi(?int $stala): array
+    {
+        return collect(self::STADO)->map(fn ($naziv, $prikaz) => $this->stadoUpit($prikaz, $stala)->count())->all();
+    }
+
+    private function stadoUpit(string $prikaz, ?int $stala)
+    {
+        $upit = Ovca::uStadu()->when($stala, fn ($q) => $q->where('stala', $stala));
+
+        return match ($prikaz) {
+            'ovce'            => $upit->janjad(false)->where('spol', Sifarnik::spolId('Z')),
+            'ovnovi'          => $upit->janjad(false)->where('spol', Sifarnik::spolId('M')),
+            'janjad'          => $upit->janjad(),
+            'bez-spola'       => $upit->janjad(false)->where(fn ($q) => $q->whereNull('spol')
+                ->orWhereNotIn('spol', array_filter([Sifarnik::spolId('Z'), Sifarnik::spolId('M')]))),
+            'ceka-broj'       => $upit->saPrivremenimBrojem(),
+            'bez-stale'       => $upit->whereDoesntHave('stalaRel'),
+            'karenca'         => $upit->whereIn('cips', $this->uKarenci()),
+            'karenca-meso'    => $upit->whereIn('cips', $this->uKarenci('meso')),
+            'karenca-mlijeko' => $upit->whereIn('cips', $this->uKarenci('mlijeko')),
+            'nema-na-popisu'  => $upit->where('chekiraj', 2),
+            default           => $upit,
+        };
+    }
+
+    /** CIPS-ovi životinja kojima danas traje karenca (meso, mlijeko ili bilo koja). */
+    private function uKarenci(?string $vrsta = null): array
+    {
+        $this->karence ??= LijekPrimjena::karenceDanas();
+
+        return $this->karence->when($vrsta, fn ($c) => $c->where('vrsta', $vrsta))
+            ->pluck('ovca.cips')->unique()->values()->all();
     }
 
     private function stala(Request $request): ?int

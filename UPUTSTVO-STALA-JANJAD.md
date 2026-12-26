@@ -60,9 +60,12 @@ Sve ostaje povezano: majka, janjenje, lijekovi i težine.
 
 Nakon prijave otvara se **Pregled**. Dugmad **24 sata · 7 dana · 30 dana · Od–do** i izbor štale.
 
-- Kartice: rođeno živo, mrtvo rođeno, uginulo janjadi (do 6 mjeseci), uginulo odraslih,
-  stado danas i broj janjadi koja čekaju pravi broj.
-- Tabele „Nova janjad", „Uginuća" i „Po štalama". Za svaki unos piše ko ga je unio.
+- Kartice **Janjad**, **Uginuća**, **Stado** i **Zdravlje**. Klik na broj otvara listu iza njega.
+  Žuto znači da nešto treba dopuniti (npr. janjad čeka pravi broj, životinja nema štalu), crveno je problem.
+- „Stado" i „Zdravlje" pokazuju današnje stanje; period važi za janjad i uginuća.
+- **Po štalama**: živih, rođeno i uginulo. Životinje bez štale su u posebnom redu.
+- **Zadnja janjad** je grupisana po leglu.
+- Dugmad **Novo janje**, **Uginuće** i **Skeniraj** su na vrhu.
 - **Janjad** i **Uginuća** u meniju su pune liste s dugmetom **Excel**.
 
 „24 sata" znači jučer i danas, jer se kod rođenja i uginuća upisuje datum, a ne sat.

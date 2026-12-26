@@ -37,6 +37,12 @@
         </div>
     @endif
 
+    @if($uzrok)
+        <div class="mb-3 no-print">
+            <a href="{{ request()->fullUrlWithQuery(['uzrok' => null]) }}" class="btn btn-sm btn-dark">Uzrok: {{ \App\Models\Ovca::UZROCI_UGINUCA[$uzrok] ?? 'Nije upisano' }} <i class="bi bi-x-lg ms-1" aria-hidden="true"></i><span class="visually-hidden">Ukloni filter</span></a>
+        </div>
+    @endif
+
     <div class="card card-farma">
         <div class="card-body p-0">
             <div class="table-responsive">

@@ -59,4 +59,32 @@ class LijekPrimjena extends Model
     {
         return $this->belongsTo(Ovca::class, 'id_ovca', 'cips');
     }
+
+    /** Sve karence (meso/mlijeko) koje danas traju, za ovce u stadu. */
+    public static function karenceDanas(): \Illuminate\Support\Collection
+    {
+        $danas = today();
+        $maxKarenca = (int) max(
+            Lijek::max('karenca_meso_dana') ?? 0,
+            Lijek::max('karenca_mlijeko_dana') ?? 0
+        );
+
+        if ($maxKarenca <= 0) {
+            return collect();
+        }
+
+        return static::with(['lijek', 'ovca.stalaRel'])
+            ->where('datum', '>=', $danas->copy()->subDays($maxKarenca)->toDateString())
+            ->whereHas('ovca', fn ($q) => $q->uStadu())
+            ->whereHas('lijek', fn ($q) => $q->where(fn ($w) => $w
+                ->where('karenca_meso_dana', '>', 0)->orWhere('karenca_mlijeko_dana', '>', 0)))
+            ->get()
+            ->flatMap(fn (self $p) => $p->karence()->map(function ($k) use ($p) {
+                $k->ovca = $p->ovca;
+                return $k;
+            }))
+            ->filter(fn ($k) => $k->karenca_do->gte($danas))
+            ->sortBy('karenca_do')
+            ->values();
+    }
 }

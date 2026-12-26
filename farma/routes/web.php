@@ -112,6 +112,7 @@ Route::middleware(['role:farmer'])->group(function () {
     Route::get('/pregled',          [PregledController::class, 'index'])->name('pregled.index');
     Route::get('/pregled/janjad',   [PregledController::class, 'janjad'])->name('pregled.janjad');
     Route::get('/pregled/uginuca',  [PregledController::class, 'uginuca'])->name('pregled.uginuca');
+    Route::get('/pregled/stado',    [PregledController::class, 'stado'])->name('pregled.stado');
 
     // Izvještaji
     Route::prefix('izvjestaji')->name('izvjestaji.')->group(function () {

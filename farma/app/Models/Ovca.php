@@ -181,6 +181,20 @@ class Ovca extends Model
         return !$this->uginuce;
     }
 
+    /** Janjad (isto pravilo kao jeJanje(), za životinje u stadu); $da = false → sve ostale. */
+    public function scopeJanjad($query, bool $da = true)
+    {
+        $granica = today()->subMonths((int) config('farma.kategorija_janje_do_mjeseci', 6))->toDateString();
+        $prefiks = self::PRIVREMENI_PREFIKS . '%';
+
+        return $da
+            ? $query->where(fn ($q) => $q->where('ovca_new.cips', 'like', $prefiks)
+                ->orWhere('ovca_new.datum_rodjenja', '>', $granica))
+            : $query->where('ovca_new.cips', 'not like', $prefiks)
+                ->where(fn ($q) => $q->whereNull('ovca_new.datum_rodjenja')
+                    ->orWhere('ovca_new.datum_rodjenja', '<=', $granica));
+    }
+
     /** Janjad koja još čekaju pravi CIPS (imaju privremeni broj JANJE-…). */
     public function scopeSaPrivremenimBrojem($query)
     {
