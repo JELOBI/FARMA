@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Models\TelegramUnos;
 use App\Services\TelegramBotService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Schema;
 class GenerateDailyCsvCommand extends Command
 {
     protected $signature   = 'farma:daily-csv
-                                {--date= : Datum u formatu YYYY-MM-DD (default: danas)}
+                                {--date= : Datum u formatu YYYY-MM-DD (default: danas); unosi od 20:00 dan ranije do 20:00 tog dana}
                                 {--email= : Primaoci (jedan ili više emailova, odvojeni zarezom)}
                                 {--no-email : Generišite CSV ali ne šaljite email}
                                 {--telegram : Opcionalno pošalji i Telegramom}
@@ -23,7 +23,7 @@ class GenerateDailyCsvCommand extends Command
     public function handle(): int
     {
         $datum = $this->option('date')
-            ? \Carbon\Carbon::createFromFormat('Y-m-d', $this->option('date'))
+            ? Carbon::createFromFormat('Y-m-d', $this->option('date'))
             : today();
 
         if (!$datum) {
@@ -40,28 +40,14 @@ class GenerateDailyCsvCommand extends Command
             ->filter()
             ->values();
 
-        $unosi = collect();
+        // Izvještaj obuhvata 24 sata do vremena slanja (zadano 20:00): unosi od sinoć
+        // poslije slanja ulaze u sljedeći izvještaj, svaki unos u tačno jedan.
+        $do = $datum->copy()->setTimeFromTimeString((string) config('farma.dnevni_izvjestaj_u', '20:00'));
+        $od = $datum->copy()->subDay()->setTimeFromTimeString((string) config('farma.dnevni_izvjestaj_u', '20:00'));
+        $period = $od->format('d.m.Y H:i') . ' – ' . $do->format('d.m.Y H:i');
+        $this->info("Period: {$period}");
 
-        // Primarno čitaj iz nove tabele farm_entries
-        if (Schema::hasTable('farm_entries')) {
-            $unosi = DB::table('farm_entries')
-                ->whereDate('entry_date', $datumStr)
-                ->orderBy('id')
-                ->get()
-                ->map(function ($u) {
-                    $u->datum = Carbon::parse($u->entry_date);
-                    $u->zadnjih_5_id = $u->zadnjih_5_brojeva_id ?? null;
-                    $u->telegram_user = $u->entered_by ?? null;
-                    return $u;
-                });
-        }
-
-        // Fallback na staru tabelu telegram_unosi
-        if ($unosi->isEmpty() && Schema::hasTable('telegram_unosi')) {
-            $unosi = TelegramUnos::whereDate('datum', $datum)
-                ->orderBy('id')
-                ->get();
-        }
+        $unosi = $this->unosi($od, $do);
 
         $ownerChatId = config('telegram.owner_chat_id');
 
@@ -71,7 +57,7 @@ class GenerateDailyCsvCommand extends Command
             if (!$this->option('no-email') && $recipients->isNotEmpty()) {
                 try {
                     $subject = "FARMA dnevni izvještaj ({$datum->format('d.m.Y')})";
-                    $body = "Nema unesenih podataka za {$datum->format('d.m.Y')}.";
+                    $body = "Nema unesenih podataka.\nPeriod: {$period}";
 
                     Mail::raw($body, function ($message) use ($recipients, $subject) {
                         $message->to($recipients->all())
@@ -157,6 +143,7 @@ class GenerateDailyCsvCommand extends Command
 
                 $subject = "FARMA dnevni CSV ({$datum->format('d.m.Y')})";
                 $body = "Dnevni izvještaj za {$datum->format('d.m.Y')}\n" .
+                    "Period: {$period}\n" .
                     "Ukupno unosa: {$unosi->count()}\n\n" .
                     ($summaryText ?: '- Bez statusa') . "\n\n" .
                     "CSV je u prilogu.";
@@ -203,5 +190,29 @@ class GenerateDailyCsvCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /** Unosi sa stranice Unos farme i iz Telegrama zajedno, redom kako su upisani. */
+    private function unosi(Carbon $od, Carbon $do): Collection
+    {
+        $citaj = fn (string $tabela) => Schema::hasTable($tabela)
+            ? DB::table($tabela)->where('created_at', '>=', $od)->where('created_at', '<', $do)->orderBy('id')->get()
+            : collect();
+
+        $web = $citaj('farm_entries')->map(function ($u) {
+            $u->datum         = Carbon::parse($u->entry_date);
+            $u->zadnjih_5_id  = $u->zadnjih_5_brojeva_id ?? null;
+            $u->telegram_user = $u->entered_by ?? null;
+
+            return $u;
+        });
+
+        $telegram = $citaj('telegram_unosi')->map(function ($u) {
+            $u->datum = Carbon::parse($u->datum);
+
+            return $u;
+        });
+
+        return $web->concat($telegram)->sortBy('created_at')->values();
     }
 }

@@ -11,6 +11,9 @@ return [
     */
     'daily_csv_email' => env('DAILY_CSV_EMAIL', ''),
 
+    // Vrijeme slanja. Izvještaj obuhvata 24 sata do tog vremena.
+    'dnevni_izvjestaj_u' => '20:00',
+
     /*
     |--------------------------------------------------------------------------
     | Trajanje gravidnosti ovce (dana)
