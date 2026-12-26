@@ -38,6 +38,13 @@ class FarmEntryFormController extends Controller
             'fathers_id' => ['nullable', 'string', 'max:20'],
             'mothers_id' => ['nullable', 'string', 'max:20'],
             'napomena' => ['nullable', 'string', 'max:255'],
+        ], [
+            'staja.*' => 'Izaberi štalu.',
+            'status_kod.*' => 'Izaberi status.',
+            'entered_by.required' => 'Upiši svoje ime.',
+            'gender.in' => 'Izaberi muško ili žensko.',
+            'zadnjih_5_brojeva_id.digits_between' => 'Upiši zadnjih 5 cifara broja ovce.',
+            'max' => 'Upisani tekst je predug.',
         ]);
 
         $validator->after(function ($validator) use ($request, $statusMap) {
@@ -49,25 +56,25 @@ class FarmEntryFormController extends Controller
 
             if ($status['is_new_lamb']) {
                 if (!$request->filled('interni_broj')) {
-                    $validator->errors()->add('interni_broj', 'Interni broj je obavezan za Janje.');
+                    $validator->errors()->add('interni_broj', 'Upiši broj s markice.');
                 }
                 if (!$request->filled('boja')) {
-                    $validator->errors()->add('boja', 'Boja markice je obavezna za Janje.');
+                    $validator->errors()->add('boja', 'Izaberi boju markice.');
                 }
                 if (!$request->filled('gender')) {
-                    $validator->errors()->add('gender', 'Pol je obavezan za Janje.');
+                    $validator->errors()->add('gender', 'Izaberi muško ili žensko.');
                 }
                 if (!$request->filled('mothers_id')) {
-                    $validator->errors()->add('mothers_id', 'Majka je obavezna za Janje.');
+                    $validator->errors()->add('mothers_id', 'Upiši majku.');
                 }
             } else {
                 if (!$request->filled('zadnjih_5_brojeva_id')) {
-                    $validator->errors()->add('zadnjih_5_brojeva_id', 'Broj ovce je obavezan.');
+                    $validator->errors()->add('zadnjih_5_brojeva_id', 'Upiši zadnjih 5 cifara broja ovce.');
                 }
             }
 
             if ($status['requires_father'] && !$request->filled('fathers_id')) {
-                $validator->errors()->add('fathers_id', 'Otac je obavezan za ovaj status.');
+                $validator->errors()->add('fathers_id', 'Upiši oca.');
             }
         });
 
@@ -79,7 +86,7 @@ class FarmEntryFormController extends Controller
         $status = $statusMap[$v['status_kod']];
 
         $zadnjih5 = null;
-        if (!empty($v['zadnjih_5_brojeva_id'])) {
+        if (!$status['is_new_lamb'] && !empty($v['zadnjih_5_brojeva_id'])) {
             $zadnjih5 = str_pad($v['zadnjih_5_brojeva_id'], 5, '0', STR_PAD_LEFT);
         }
 
@@ -93,7 +100,7 @@ class FarmEntryFormController extends Controller
             'gender' => $status['is_new_lamb'] ? ($v['gender'] ?? null) : null,
             'zadnjih_5_brojeva_id' => $zadnjih5,
             'reg_name' => null,
-            'fathers_id' => $v['fathers_id'] ?? null,
+            'fathers_id' => $status['requires_father'] ? ($v['fathers_id'] ?? null) : null,
             'mothers_id' => $status['is_new_lamb'] ? ($v['mothers_id'] ?? null) : null,
             'napomena' => $v['napomena'] ?? null,
             'entered_by' => $v['entered_by'],

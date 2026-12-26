@@ -27,7 +27,7 @@ class FarmEntryParser
 
         if ($data['id_as_a_calve']) {
             $lines[] = "Oznaka (privremena): {$data['id_as_a_calve']}";
-            $lines[] = 'Pol: ' . ($data['gender'] === 'R' ? 'Žensko' : 'Mušlo (ovan)');
+            $lines[] = 'Pol: ' . ($data['gender'] === 'R' ? 'Žensko' : 'Muško');
         }
         if ($data['zadnjih_5_brojeva_id']) {
             $lines[] = "Broj ovce: {$data['zadnjih_5_brojeva_id']}";
