@@ -25,10 +25,6 @@ Route::post('/login', [AuthController::class, 'loginSnimi'])
     ->name('login.snimi');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// ── Web unos farme ────────────────────────────────────────────────────────
-Route::get('/unos-farme', [FarmEntryFormController::class, 'create'])->name('farm.entry.form');
-Route::post('/unos-farme', [FarmEntryFormController::class, 'store'])->name('farm.entry.store');
-
 // ── Zaštićene rute (worker+) ───────────────────────────────────────────────
 Route::middleware(['role:worker'])->group(function () {
 
@@ -74,6 +70,10 @@ Route::middleware(['role:worker'])->group(function () {
         Route::get('/api/janjad-majke', [StalaController::class, 'janjadMajke'])->name('api.janjad-majke');
     });
     Route::post('/pretrazi', [OvcaController::class, 'pretrazi'])->name('ovca.pretrazi');
+
+    // Unos farme: unosi za dnevni izvještaj (CSV)
+    Route::get('/unos-farme',  [FarmEntryFormController::class, 'create'])->name('farm.entry.form');
+    Route::post('/unos-farme', [FarmEntryFormController::class, 'store'])->name('farm.entry.store');
 
     // Prikaz detalja ovce
     Route::get('/ovca/{cips}', [OvcaController::class, 'detalji'])->name('ovca.detalji');

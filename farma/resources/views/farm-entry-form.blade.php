@@ -195,6 +195,17 @@
                 token = new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="csrf-token"]')?.content || token;
                 res = await posalji(p);
             }
+            if (res.redirected) { // server šalje na prijavu
+                pokazi($('greskaSlanja'), 'Nije sačuvano jer je prijava istekla. ');
+                const veza = document.createElement('a');
+                veza.href = @json(route('login'));
+                veza.target = '_blank';
+                veza.className = 'alert-link';
+                veza.textContent = 'Prijavi se u novoj kartici';
+                $('greskaSlanja').append(veza, ', pa se vrati ovdje i ponovo dodirni Sačuvaj.');
+                dugme.disabled = $('izmijeni').disabled = false;
+                return;
+            }
             const odgovor = await res.json().catch(() => ({}));
             if (res.ok && odgovor.success) {
                 const ime = p.entered_by;
