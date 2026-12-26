@@ -33,7 +33,7 @@
     .leglo:last-child { border-bottom: 0; }
     .janje-cip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d5dfd9; border-radius: 8px; padding: 4px 10px; color: #1b1f1d; text-decoration: none; }
     .janje-cip:hover { background: #f1f5f3; color: #1b1f1d; }
-    .janje-cip .tacka { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.3); flex: none; }
+    .tacka { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.3); flex: none; }
     .janje-cip small { color: #5b6660; }
 
     .panel-tijelo { padding: 14px 16px; }

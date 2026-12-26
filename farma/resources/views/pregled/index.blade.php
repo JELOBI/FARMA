@@ -6,7 +6,6 @@
 
 @php
     $dan   = fn ($d) => $d->isToday() ? 'danas' : ($d->isYesterday() ? 'jučer' : $d->format('d.m.'));
-    $boje  = config('farma.boje_markica');
     $lista = fn (string $prikaz) => route('pregled.stado', array_filter(['prikaz' => $prikaz, 'stala' => $stala]));
     $odrasle  = $uginulo - $uginuloJanjadi;
     $bezSpola = $rodjeno - $muskih - $zenskih;
@@ -40,7 +39,7 @@
                     @include('pregled._plocica', ['broj' => $muskih, 'natpis' => 'muških', 'link' => route('pregled.janjad', $veza + ['spol' => 'M']), 'ton' => null])
                     @include('pregled._plocica', ['broj' => $zenskih, 'natpis' => 'ženskih', 'link' => route('pregled.janjad', $veza + ['spol' => 'Z']), 'ton' => null])
                     @if($bezSpola)
-                        @include('pregled._plocica', ['broj' => $bezSpola, 'natpis' => 'bez upisanog spola', 'link' => null, 'ton' => 'zuta'])
+                        @include('pregled._plocica', ['broj' => $bezSpola, 'natpis' => 'bez upisanog spola', 'link' => route('pregled.janjad', $veza + ['spol' => 'bez']), 'ton' => 'zuta'])
                     @endif
                 </div>
                 <h3>Uz to</h3>
@@ -186,9 +185,8 @@
                         <div class="small text-muted mb-2">{{ collect([$leglo->pluck('smjestaj')->filter()->unique()->implode(', ') ?: 'bez štale', $prvo->unio?->name, $prvo->datum_rodjenja ? null : 'bez datuma rođenja'])->filter()->implode(' · ') }}</div>
                         <div class="d-flex flex-wrap gap-2">
                             @foreach($leglo as $o)
-                                @php($boja = collect($boje)->first(fn ($hex, $naziv) => str_ends_with(mb_strtoupper((string) $o->interni_broj), $naziv)))
                                 <a class="janje-cip" href="{{ route('ovca.detalji', $o->cips) }}">
-                                    @if($boja)<span class="tacka" style="background: {{ $boja }}" aria-hidden="true"></span>@endif
+                                    @include('pregled._markica-boja', ['markica' => $o->interni_broj])
                                     <span>{{ $o->interni_broj ?: $o->cips }}</span>
                                     <small>{{ collect([$o->spolRel?->naziv, $o->tezina_rodjenja_tekst])->filter()->implode(' · ') }}</small>
                                     @unless($o->jeUStadu())<span class="badge text-bg-secondary">{{ $o->oznaka_izlaska }}</span>@endunless

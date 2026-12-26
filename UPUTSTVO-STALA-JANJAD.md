@@ -66,7 +66,8 @@ Nakon prijave otvara se **Pregled**. Dugmad **24 sata · 7 dana · 30 dana · Od
 - **Po štalama**: živih, rođeno i uginulo. Životinje bez štale su u posebnom redu.
 - **Zadnja janjad** je grupisana po leglu.
 - Dugmad **Novo janje**, **Uginuće** i **Skeniraj** su na vrhu.
-- **Janjad** i **Uginuća** u meniju su pune liste s dugmetom **Excel**.
+- **Janjad** i **Uginuća** u meniju su pune liste s dugmetom **Excel**. Dugmad iznad liste (spol, janjad/odrasle, uzrok)
+  pokazuju broj i filtriraju jednim klikom. Excel sadrži ono što je trenutno filtrirano.
 
 **Ovce** (administrator): dugmad iznad liste (Janjad, Čeka pravi broj, Bez štale…) pokazuju broj i filtriraju jednim klikom.
 Pretraga traži po broju i po markici, a ostali filteri su pod **Filteri**.

@@ -87,9 +87,14 @@ class PregledController extends Controller
     {
         $p      = $this->period($request);
         $stala  = $this->stala($request);
-        $spol   = in_array($request->query('spol'), ['M', 'Z'], true) ? $request->query('spol') : null;
-        $janjad = $this->janjadUPeriodu($p, $stala)
-            ->when($spol, fn ($c) => $c->where('spol', Sifarnik::spolId($spol))->values());
+        $spol   = in_array($request->query('spol'), ['M', 'Z', 'bez'], true) ? $request->query('spol') : null;
+        $sva    = $this->janjadUPeriodu($p, $stala);
+        $grupe  = $sva->groupBy(fn (Ovca $o) => match (true) {
+            $o->spol && $o->spol === Sifarnik::spolId('M') => 'M',
+            $o->spol && $o->spol === Sifarnik::spolId('Z') => 'Z',
+            default => 'bez',
+        });
+        $janjad = $spol ? $grupe->get($spol, collect()) : $sva;
 
         if ($request->query('format') === 'csv') {
             return CsvIzvoz::odgovor('janjad', ['Datum rođenja', 'Broj (CIPS)', 'Markica', 'Težina pri rođenju (kg)', 'Spol', 'Majka', 'Otac', 'Štala', 'Tor', 'Stanje', 'Unio', 'Uneseno'],
@@ -107,6 +112,7 @@ class PregledController extends Controller
             'stale'  => Stala::orderBy('id_stala')->get(),
             'janjad' => $janjad,
             'spol'   => $spol,
+            'poSpolu'=> ['' => $sva->count()] + collect(['M', 'Z', 'bez'])->mapWithKeys(fn ($k) => [$k => $grupe->get($k, collect())->count()])->all(),
             'mrtvo'  => $this->mrtvoRodjeno($p, $stala),
         ]);
     }
@@ -118,10 +124,12 @@ class PregledController extends Controller
         $vrsta   = in_array($request->query('vrsta'), ['janjad', 'odrasle'], true) ? $request->query('vrsta') : null;
         $uzrok   = $request->query('uzrok');
         $uzrok   = $uzrok === 'nije_upisano' || (is_string($uzrok) && isset(Ovca::UZROCI_UGINUCA[$uzrok])) ? $uzrok : null;
-        $uginuca = $this->uginucaUPeriodu($p, $stala)
-            ->when($uzrok, fn ($c) => $c->filter(fn (Ovca $o) => $this->uzrokKljuc($o) === $uzrok))
-            ->when($vrsta, fn ($c) => $c->filter(fn (Ovca $o) => $o->jeJanje() === ($vrsta === 'janjad')))
-            ->values();
+
+        // Broj na svakom dugmetu računa i drugi izabrani filter, pa odgovara listi koju otvara
+        $sva      = $this->uginucaUPeriodu($p, $stala);
+        $zaUzrok  = $uzrok ? $sva->filter(fn (Ovca $o) => $this->uzrokKljuc($o) === $uzrok) : $sva;
+        $zaVrstu  = $vrsta ? $sva->filter(fn (Ovca $o) => $o->jeJanje() === ($vrsta === 'janjad')) : $sva;
+        $uginuca  = $zaUzrok->intersect($zaVrstu)->values();
 
         if ($request->query('format') === 'csv') {
             return CsvIzvoz::odgovor('uginuca', ['Datum uginuća', 'Broj (CIPS)', 'Markica', 'Janje/odrasla', 'Starost', 'Spol', 'Majka', 'Štala', 'Tor', 'Uzrok', 'Težina (kg)', 'Napomena', 'Unio'],
@@ -133,8 +141,11 @@ class PregledController extends Controller
                 ]));
         }
 
-        $uzroci = $uginuca->groupBy(fn (Ovca $o) => $o->uzrok_uginuca_naziv ?? 'Nije upisano')
-            ->map->count()->sortDesc();
+        $uzroci = $zaVrstu->countBy(fn (Ovca $o) => $this->uzrokKljuc($o))->sortDesc();
+        if ($uzrok && !$uzroci->has($uzrok)) {
+            $uzroci->put($uzrok, 0);
+        }
+        $janjadi = $zaUzrok->filter(fn (Ovca $o) => $o->jeJanje())->count();
 
         return view('pregled.uginuca', [
             'p'       => $p,
@@ -144,6 +155,7 @@ class PregledController extends Controller
             'uzrok'   => $uzrok,
             'uginuca' => $uginuca,
             'uzroci'  => $uzroci,
+            'poVrsti' => ['' => $zaUzrok->count(), 'janjad' => $janjadi, 'odrasle' => $zaUzrok->count() - $janjadi],
         ]);
     }
 
