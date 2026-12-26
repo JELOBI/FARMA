@@ -123,6 +123,7 @@ class GenerateDailyCsvCommand extends Command
             'Fathers_ID',
             'Napomena',
             'Unio',
+            'Mothers_ID', // na kraju, da ostale kolone zadrže svoje mjesto
         ]);
 
         foreach ($unosi as $u) {
@@ -138,6 +139,7 @@ class GenerateDailyCsvCommand extends Command
                 $u->fathers_id     ?? '',
                 $u->napomena       ?? '',
                 $u->telegram_user  ?? '',
+                $u->mothers_id     ?? '',
             ]);
         }
         fclose($csvFile);
