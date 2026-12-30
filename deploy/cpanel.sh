@@ -27,19 +27,27 @@ if [ -z "$PHP" ]; then
 fi
 echo "PHP: $PHP ($("$PHP" -r 'echo PHP_VERSION;'))"
 
-# Composer: preuzmi jednom, uz provjeru potpisa
+# Composer: koristi cPanelov ako postoji, inače ga preuzmi jednom uz provjeru potpisa.
+# Preuzimanje ide preko curl-a jer hosting može isključiti allow_url_fopen u PHP-u.
 COMPOSER="$HOME/composer.phar"
-if [ ! -f "$COMPOSER" ]; then
-    SETUP="$(mktemp)"
-    "$PHP" -r 'exit(copy("https://getcomposer.org/installer", $argv[1]) ? 0 : 1);' "$SETUP"
-    "$PHP" -r '
-        $ocekivano = trim((string) file_get_contents("https://composer.github.io/installer.sig"));
-        exit($ocekivano !== "" && hash_equals($ocekivano, hash_file("sha384", $argv[1])) ? 0 : 1);
-    ' "$SETUP"
-    "$PHP" "$SETUP" --install-dir="$HOME" --filename=composer.phar
-    rm -f "$SETUP"
+if [ ! -f "$COMPOSER" ] && [ -f /opt/cpanel/composer/bin/composer ]; then
+    COMPOSER=/opt/cpanel/composer/bin/composer
 fi
-"$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress
+if [ ! -f "$COMPOSER" ]; then
+    echo "Preuzimam Composer"
+    SETUP="$(mktemp)"
+    curl -fsSL --retry 2 -o "$SETUP" https://getcomposer.org/download/latest-stable/composer.phar
+    OCEKIVANO="$(curl -fsSL --retry 2 https://getcomposer.org/download/latest-stable/composer.phar.sha256 | awk '{print $1}')"
+    if [ -z "$OCEKIVANO" ] || [ "$OCEKIVANO" != "$(sha256sum "$SETUP" | awk '{print $1}')" ]; then
+        rm -f "$SETUP"
+        echo "GREŠKA: potpis Composera se ne podudara"
+        exit 1
+    fi
+    mv "$SETUP" "$COMPOSER"
+fi
+echo "Composer: $COMPOSER"
+"$PHP" -d display_errors=stderr -d allow_url_fopen=On -d memory_limit=-1 "$COMPOSER" install \
+    --no-dev --optimize-autoloader --no-interaction --no-progress
 
 if [ ! -f .env ]; then
     echo "STOP: nema farma/.env. Napravite ga pa ponovite deploy."
