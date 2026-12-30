@@ -3,6 +3,12 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Stara adresa (onlinebase) → https://pbafarma.ba, uz istu stranicu i parametre.
+    # Uslov važi samo za staru putanju, pa ne utiče na druge servere.
+    # 302 (privremeno) da se po potrebi može vratiti.
+    RewriteCond %{REQUEST_URI} ^/pomoziba/farma/farma/public(/|$)
+    RewriteRule ^(.*)$ https://pbafarma.ba/$1 [R=302,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
