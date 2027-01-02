@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\HranaPromjena;
+use App\Models\Hranivo;
 use App\Models\Janjenje;
 use App\Models\Klasifikacija;
 use App\Models\Lijek;
@@ -399,6 +401,59 @@ class IzvjestajController extends Controller
         $saJednimMjerenjem = $mjerenja->filter(fn ($g) => $g->count() === 1)->count();
 
         return view('izvjestaji.prirast', compact('od', 'do', 'stala', 'stale', 'redovi', 'poStali', 'saJednimMjerenjem'));
+    }
+
+    // ── 8. Potrošnja hrane ─────────────────────────────────────────────────
+    public function hrana(Request $request)
+    {
+        $pocetak = Carbon::parse(config('farma.hrana_pocetak'));
+        [$od, $do] = $this->period($request, today()->subDays(29)->max($pocetak));
+        [$stala, $stale] = $this->stala($request);
+
+        // Štala se bilježi samo uz mješanje, pa filter po štali pokazuje samo mješanja
+        $promjene = HranaPromjena::with(['hranivo', 'mjesanje.stalaRel', 'user'])->aktivne()
+            ->whereBetween('datum', [$od->toDateString(), $do->toDateString()])
+            ->when($stala, fn ($q) => $q->whereHas('mjesanje', fn ($m) => $m->where('stala', $stala)))
+            ->redom()->get();
+
+        if ($request->query('format') === 'csv') {
+            return CsvIzvoz::odgovor('hrana', ['Datum', 'Vrsta', 'Hranivo', 'Količina (kg)', 'Uneseno', 'Jedinica', 'Štala', 'Razlog', 'Dobavljač', 'Cijena (KM)', 'Napomena', 'Unio'],
+                $promjene->map(fn ($p) => [
+                    $p->datum, $p->tip_naziv, $p->hranivo->naziv, $p->kolicina_kg, $p->uneseno, $p->uneseno_jedinica,
+                    $p->mjesanje?->stalaRel->naziv ?? '', HranaPromjena::RAZLOZI[$p->razlog] ?? '', $p->dobavljac, $p->cijena,
+                    $p->napomena ?? $p->mjesanje?->napomena, $p->user->name ?? '',
+                ]));
+        }
+
+        $prije = HranaPromjena::aktivne()->where('datum', '<', $od->toDateString())
+            ->groupBy('hranivo_id')->selectRaw('hranivo_id, SUM(kolicina_kg) as kg')->pluck('kg', 'hranivo_id');
+
+        $kartica = Hranivo::orderBy('id')->get()->map(function ($h) use ($promjene, $prije) {
+            $t      = $promjene->where('hranivo_id', $h->id)->groupBy('tip')->map->sum('kolicina_kg');
+            $pocetak = (float) ($prije[$h->id] ?? 0);
+
+            return (object) [
+                'hranivo' => $h, 'pocetak' => $pocetak, 'kraj' => $pocetak + $t->sum(),
+                'ulaz'    => ($t['pocetno'] ?? 0) + ($t['nabavka'] ?? 0), 'mjesanje' => -($t['mjesanje'] ?? 0),
+                'otpis'   => -($t['otpis'] ?? 0), 'korekcija' => $t['popis'] ?? 0,
+                'cijena'  => $promjene->where('hranivo_id', $h->id)->sum('cijena'),
+                'ima'     => $t->isNotEmpty() || abs($pocetak) >= 0.01,
+            ];
+        })->filter->ima;
+
+        $mjesano = $promjene->where('tip', 'mjesanje');
+        $zbir    = fn ($g) => (object) [
+            'mjesanja' => $g->pluck('mjesanje_id')->unique()->count(),
+            'po'       => $g->groupBy('hranivo_id')->map(fn ($r) => -$r->sum('kolicina_kg')),
+            'ukupno'   => -$g->sum('kolicina_kg'),
+        ];
+
+        return view('izvjestaji.hrana', compact('od', 'do', 'stala', 'stale', 'kartica') + [
+            'kolone'  => $mjesano->pluck('hranivo')->unique('id')->sortBy('id'),
+            'dani'    => $mjesano->groupBy(fn ($p) => $p->datum->format('d.m.Y'))->map($zbir)->reverse(),
+            'poStali' => $mjesano->groupBy(fn ($p) => $p->mjesanje->stalaRel->naziv ?? 'bez oznake štale')->map($zbir)->sortKeys(),
+            'zbir'    => $zbir($mjesano),
+        ]);
     }
 
     // ── Pomoćne ────────────────────────────────────────────────────────────

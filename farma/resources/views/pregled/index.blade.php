@@ -26,6 +26,13 @@
         </div>
     </div>
 
+    @if($maloHrane->isNotEmpty())
+        <a href="{{ route('hrana.index') }}" class="alert alert-warning d-block text-decoration-none py-2 no-print">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><b>Malo hrane:</b>
+            {{ $maloHrane->map(fn ($h) => $h->naziv . ' ' . \App\Support\Kolicina::tekst($h->stanje))->implode(', ') }}
+        </a>
+    @endif
+
     <div class="mb-3">@include('pregled._filter')</div>
 
     <div class="row g-3 mb-4 row-cols-1 row-cols-md-2 row-cols-xl-4">

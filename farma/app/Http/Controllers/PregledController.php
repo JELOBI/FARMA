@@ -7,6 +7,7 @@ use App\Models\Ovca;
 use App\Models\Stala;
 use App\Models\StalaUnos;
 use App\Models\Tor;
+use App\Services\HranaKnjiga;
 use App\Support\CsvIzvoz;
 use App\Support\Sifarnik;
 use App\Support\StadoPrikaz;
@@ -34,7 +35,7 @@ class PregledController extends Controller
         return redirect()->route($request->user()->isFarmer() ? 'pregled.index' : 'stala.index');
     }
 
-    public function index(Request $request)
+    public function index(Request $request, HranaKnjiga $knjiga)
     {
         $p     = $this->period($request);
         $stala = $this->stala($request);
@@ -47,6 +48,7 @@ class PregledController extends Controller
 
         return view('pregled.index', [
             'p'            => $p,
+            'maloHrane'    => $knjiga->pregled()->where('malo', true),
             'stala'        => $stala,
             'stale'        => $stale,
             'veza'         => $request->only(['period', 'od', 'do', 'stala']),

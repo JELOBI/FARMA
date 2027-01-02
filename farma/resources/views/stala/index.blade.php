@@ -19,6 +19,9 @@
         </a>
         <button type="button" class="stala-veza" id="skenirajOvcu"><i class="bi bi-upc-scan" aria-hidden="true"></i>Skeniraj ovcu</button>
         <a href="{{ route('stala.pravi-brojevi') }}" class="stala-veza {{ $cekaBroj ? 'zuta' : '' }}">Pravi brojevi <span>{{ $cekaBroj }}</span></a>
+        @if(auth()->user()->isFarmer())
+            <a href="{{ route('hrana.mjesanje') }}" class="stala-veza" style="grid-column: 1 / -1;"><i class="bi bi-basket" aria-hidden="true"></i>Hrana: novo mješanje</a>
+        @endif
     </div>
 
     <section class="stala-kartica">

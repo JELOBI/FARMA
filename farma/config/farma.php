@@ -67,6 +67,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Hrana — dan od kojeg se vodi evidencija
+    |--------------------------------------------------------------------------
+    | Početno stanje se knjiži na ovaj dan, a raniji datumi se ne mogu unijeti.
+    */
+    'hrana_pocetak' => '2027-01-01',
+
+    /*
+    |--------------------------------------------------------------------------
     | Čitanje broja sa markice pomoću AI (Claude)
     |--------------------------------------------------------------------------
     | Uključeno samo ako je ANTHROPIC_API_KEY postavljen u .env. Slika se šalje

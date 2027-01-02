@@ -33,6 +33,10 @@
             color: rgba(255,255,255,0.85) !important;
             white-space: nowrap;
         }
+        /* Na računaru meni staje u jedan red samo bez ikona */
+        @media (min-width: 1200px) {
+            .navbar-farma .navbar-nav > .nav-item > .nav-link > .bi { display: none; }
+        }
         .navbar-farma .nav-link:hover,
         .navbar-farma .nav-link.active {
             color: #fff !important;
@@ -139,6 +143,11 @@
                     </a>
                 </li>
                 @if($u->isFarmer())
+                    <li class="nav-item">
+                        <a class="nav-link {{ $aktivan('hrana.*') }}" href="{{ route('hrana.index') }}">
+                            <i class="bi bi-basket me-1"></i>Hrana
+                        </a>
+                    </li>
                     <li class="nav-item">
                         <a class="nav-link {{ $aktivan('izvjestaji.*') }}" href="{{ route('izvjestaji.index') }}">
                             <i class="bi bi-file-earmark-bar-graph me-1"></i>Izvještaji

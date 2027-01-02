@@ -5,6 +5,7 @@ use App\Http\Controllers\OvcaController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FarmEntryFormController;
+use App\Http\Controllers\HranaController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\RfidController;
 use App\Http\Controllers\SkeniranjeController;
@@ -116,6 +117,23 @@ Route::middleware(['role:farmer'])->group(function () {
     Route::get('/pregled/uginuca',  [PregledController::class, 'uginuca'])->name('pregled.uginuca');
     Route::get('/pregled/stado',    [PregledController::class, 'stado'])->name('pregled.stado');
 
+    // Hrana: zaduženja, mješanja u mixerici, otpis, korekcija i šifarnik hraniva
+    Route::prefix('hrana')->name('hrana.')->group(function () {
+        Route::get('/',          [HranaController::class, 'index'])->name('index');
+        Route::get('/mjesanje',  [HranaController::class, 'mjesanjeForma'])->name('mjesanje');
+        Route::post('/mjesanje', [HranaController::class, 'mjesanjeSnimi'])->name('mjesanje.snimi');
+        Route::post('/mjesanje/{mjesanje}/ponisti', [HranaController::class, 'mjesanjePonisti'])->whereNumber('mjesanje')->name('mjesanje.ponisti');
+        Route::get('/unos/{tip}',    [HranaController::class, 'promjenaForma'])->whereIn('tip', ['nabavka', 'otpis'])->name('promjena');
+        Route::post('/unos/{tip}',   [HranaController::class, 'promjenaSnimi'])->whereIn('tip', ['nabavka', 'otpis'])->name('promjena.snimi');
+        Route::get('/stanje/{tip}',  [HranaController::class, 'stanjeForma'])->whereIn('tip', ['pocetno', 'popis'])->name('stanje');
+        Route::post('/stanje/{tip}', [HranaController::class, 'stanjeSnimi'])->whereIn('tip', ['pocetno', 'popis'])->name('stanje.snimi');
+        Route::post('/promjena/{promjena}/ponisti', [HranaController::class, 'promjenaPonisti'])->whereNumber('promjena')->name('promjena.ponisti');
+        Route::get('/hraniva',              [HranaController::class, 'hraniva'])->name('hraniva');
+        Route::post('/hraniva',             [HranaController::class, 'hranivoKreiraj'])->name('hraniva.kreiraj');
+        Route::put('/hraniva/{hranivo}',    [HranaController::class, 'hranivoAzuriraj'])->whereNumber('hranivo')->name('hraniva.azuriraj');
+        Route::delete('/hraniva/{hranivo}', [HranaController::class, 'hranivoObrisi'])->whereNumber('hranivo')->name('hraniva.obrisi');
+    });
+
     // Izvještaji
     Route::prefix('izvjestaji')->name('izvjestaji.')->group(function () {
         Route::get('/',          [IzvjestajController::class, 'index'])->name('index');
@@ -126,6 +144,7 @@ Route::middleware(['role:farmer'])->group(function () {
         Route::get('/izlasci',   [IzvjestajController::class, 'izlasci'])->name('izlasci');
         Route::get('/registar',  [IzvjestajController::class, 'registar'])->name('registar');
         Route::get('/prirast',   [IzvjestajController::class, 'prirast'])->name('prirast');
+        Route::get('/hrana',     [IzvjestajController::class, 'hrana'])->name('hrana');
     });
 
     // Promjena CIPS-a

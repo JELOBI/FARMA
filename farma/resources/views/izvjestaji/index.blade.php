@@ -31,6 +31,7 @@
             ['izvjestaji.izlasci',   'bi-box-arrow-right', 'Izlasci iz stada',      'Uginuća, prodaja i klanje po mjesecima i razlozima.'],
             ['izvjestaji.registar',  'bi-journal-text',    'Registar ovaca',        'Kompletna lista za veterinara ili ministarstvo: CIPS, RFID, spol, rođenje, roditelji, smještaj.'],
             ['izvjestaji.prirast',   'bi-graph-up-arrow',  'Prirast',               'Dnevni prirast u gramima po ovci i prosjek po štali, iz mjerenja težine.'],
+            ['izvjestaji.hrana',     'bi-basket',          'Potrošnja hrane',       'Stanje, zaduženja i potrošnja po danima i hranivima, iz mješanja u mixerici.'],
         ] as [$ruta, $ikona, $naziv, $opis])
             <div class="col-md-6 col-xl-4">
                 <a href="{{ route($ruta) }}" class="panel panel-link d-flex gap-3 h-100 p-3">
