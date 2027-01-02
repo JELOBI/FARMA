@@ -128,6 +128,8 @@ Route::middleware(['role:farmer'])->group(function () {
         Route::get('/stanje/{tip}',  [HranaController::class, 'stanjeForma'])->whereIn('tip', ['pocetno', 'popis'])->name('stanje');
         Route::post('/stanje/{tip}', [HranaController::class, 'stanjeSnimi'])->whereIn('tip', ['pocetno', 'popis'])->name('stanje.snimi');
         Route::post('/promjena/{promjena}/ponisti', [HranaController::class, 'promjenaPonisti'])->whereNumber('promjena')->name('promjena.ponisti');
+        Route::get('/uputstvo',     [HranaController::class, 'uputstvo'])->name('uputstvo');
+        Route::get('/uputstvo/pdf', [HranaController::class, 'uputstvoPdf'])->name('uputstvo.pdf');
         Route::get('/hraniva',              [HranaController::class, 'hraniva'])->name('hraniva');
         Route::post('/hraniva',             [HranaController::class, 'hranivoKreiraj'])->name('hraniva.kreiraj');
         Route::put('/hraniva/{hranivo}',    [HranaController::class, 'hranivoAzuriraj'])->whereNumber('hranivo')->name('hraniva.azuriraj');

@@ -26,6 +26,8 @@
                     <li><a class="dropdown-item" href="{{ route('hrana.stanje', 'pocetno') }}">Početno stanje</a></li>
                     <li><a class="dropdown-item" href="{{ route('hrana.hraniva') }}">Hraniva i jedinice</a></li>
                     <li><a class="dropdown-item" href="{{ route('izvjestaji.hrana') }}">Izvještaj o potrošnji</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item" href="{{ route('hrana.uputstvo') }}">Uputstvo</a></li>
                 </ul>
             </div>
         </div>
