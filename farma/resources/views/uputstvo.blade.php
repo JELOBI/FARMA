@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Uputstvo za hranu')
+@section('title', 'Uputstvo: ' . $modul)
 
 @include('partials._stil-panel')
 @push('styles')
@@ -16,8 +16,8 @@
 @section('content')
 <div class="container mt-4 mb-5" style="max-width: 760px;">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
-        <a href="{{ route('hrana.index') }}" class="text-secondary text-decoration-none py-2"><i class="bi bi-arrow-left me-1"></i>Hrana</a>
-        <a href="{{ route('hrana.uputstvo.pdf') }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-pdf me-1"></i>Preuzmi PDF</a>
+        <a href="{{ $nazad }}" class="text-secondary text-decoration-none py-2"><i class="bi bi-arrow-left me-1"></i>{{ $modul }}</a>
+        @if($pdf)<a href="{{ $pdf }}" class="btn btn-outline-success"><i class="bi bi-file-earmark-pdf me-1"></i>Preuzmi PDF</a>@endif
     </div>
     <article class="panel uputstvo">{!! $tekst !!}</article>
 </div>

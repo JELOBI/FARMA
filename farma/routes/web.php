@@ -14,6 +14,7 @@ use App\Http\Controllers\MarkicaController;
 use App\Http\Controllers\StalaController;
 use App\Http\Controllers\PregledController;
 use App\Http\Controllers\StaleToroviController;
+use App\Http\Controllers\UputstvoController;
 
 // ── Telegram Webhook (bez CSRF-a — autentikacija se vrši secret tokenom u headeru) ──
 Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])
@@ -68,6 +69,7 @@ Route::middleware(['role:worker'])->group(function () {
         Route::post('/unos/{unos}/ponisti', [StalaController::class, 'ponisti'])->whereNumber('unos')->name('ponisti');
         Route::get('/pravi-brojevi',    [StalaController::class, 'praviBrojevi'])->name('pravi-brojevi');
         Route::post('/pravi-brojevi/{cips}', [StalaController::class, 'praviBrojSnimi'])->name('pravi-broj.snimi');
+        Route::get('/uputstvo',         [UputstvoController::class, 'stala'])->name('uputstvo');
         Route::get('/api/janjad-majke', [StalaController::class, 'janjadMajke'])->name('api.janjad-majke');
     });
     Route::post('/pretrazi', [OvcaController::class, 'pretrazi'])->name('ovca.pretrazi');
@@ -128,8 +130,8 @@ Route::middleware(['role:farmer'])->group(function () {
         Route::get('/stanje/{tip}',  [HranaController::class, 'stanjeForma'])->whereIn('tip', ['pocetno', 'popis'])->name('stanje');
         Route::post('/stanje/{tip}', [HranaController::class, 'stanjeSnimi'])->whereIn('tip', ['pocetno', 'popis'])->name('stanje.snimi');
         Route::post('/promjena/{promjena}/ponisti', [HranaController::class, 'promjenaPonisti'])->whereNumber('promjena')->name('promjena.ponisti');
-        Route::get('/uputstvo',     [HranaController::class, 'uputstvo'])->name('uputstvo');
-        Route::get('/uputstvo/pdf', [HranaController::class, 'uputstvoPdf'])->name('uputstvo.pdf');
+        Route::get('/uputstvo',     [UputstvoController::class, 'hrana'])->name('uputstvo');
+        Route::get('/uputstvo/pdf', [UputstvoController::class, 'hranaPdf'])->name('uputstvo.pdf');
         Route::get('/hraniva',              [HranaController::class, 'hraniva'])->name('hraniva');
         Route::post('/hraniva',             [HranaController::class, 'hranivoKreiraj'])->name('hraniva.kreiraj');
         Route::put('/hraniva/{hranivo}',    [HranaController::class, 'hranivoAzuriraj'])->whereNumber('hranivo')->name('hraniva.azuriraj');

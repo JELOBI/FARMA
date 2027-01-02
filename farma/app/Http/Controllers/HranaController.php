@@ -225,24 +225,6 @@ class HranaController extends Controller
         return back()->with('success', 'Hranivo "' . $hranivo->naziv . '" je obrisano.');
     }
 
-    // ── Uputstvo (isti fajlovi koji se šalju klijentu, u korijenu repozitorija) ──
-
-    public function uputstvo()
-    {
-        $fajl = base_path('../UPUTSTVO-HRANA.md');
-        abort_unless(is_file($fajl), 404);
-
-        return view('hrana.uputstvo', ['tekst' => Str::markdown(file_get_contents($fajl), ['html_input' => 'escape'])]);
-    }
-
-    public function uputstvoPdf()
-    {
-        $fajl = base_path('../UPUTSTVO-HRANA.pdf');
-        abort_unless(is_file($fajl), 404);
-
-        return response()->download($fajl, 'Uputstvo-Hrana.pdf');
-    }
-
     // ── Pomoćne ───────────────────────────────────────────────────────────
 
     private function podaciHraniva(Request $request, ?Hranivo $hranivo = null): array

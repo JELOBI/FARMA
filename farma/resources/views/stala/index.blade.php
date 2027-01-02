@@ -7,7 +7,10 @@
 @section('content')
 <div class="stala-wrap">
 
-    <h1 class="h2 fw-bold mb-0">Štala</h1>
+    <div class="d-flex justify-content-between align-items-center">
+        <h1 class="h2 fw-bold mb-0">Štala</h1>
+        <a href="{{ route('stala.uputstvo') }}" class="veza-zelena py-2"><i class="bi bi-question-circle me-1" aria-hidden="true"></i>Uputstvo</a>
+    </div>
     <p class="text-muted">{{ ucfirst(now()->locale('bs')->isoFormat('dddd, D.M.YYYY.')) }}</p>
 
     <div class="plocice mb-3">
